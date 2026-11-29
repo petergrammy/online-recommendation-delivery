@@ -17,6 +17,12 @@
 \renewcommand{\arraystretch}{1.15}
 \captionsetup{font=small,labelsep=quad}
 \setlist{itemsep=0.15em,topsep=0.3em}
+% float-only pages start at the top instead of spreading tables vertically
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
 
 % pseudo-code keeps the English keywords (for, if, return, ...)
 \floatname{algorithm}{算法}
@@ -78,12 +84,9 @@
 \bibitem{gurobi} Gurobi Optimization. \textit{Gurobi Optimizer Reference Manual}, Version 13.0. 2026.
 \end{thebibliography}
 
+% appendix tables and equations are numbered within their section (A.1, B.1, ...)
 \appendix
-\section{五份课程数据的详细结果}\label{app:course-results}
-\input{tables/main}
-\input{tables/aggregate}
+\counterwithin{table}{section}
+\counterwithin{equation}{section}
 \input{sections/appendix}
-\section{较大随机实例的完整结果}\label{app:large}
-\input{tables/large}
-\input{tables/stress}
 \end{document}

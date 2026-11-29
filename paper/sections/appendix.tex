@@ -1,8 +1,65 @@
-\section{程序结构与运行}\label{app:code}
-全部代码位于 \texttt{code} 目录。原实验使用 Python 3.11，修订时在 Python 3.12 和 Gurobi 13.0.3 环境复核；依赖见 \texttt{requirements.txt}。在线算法求解连续线性规划，最大规模的扩展实验含 1,920 个变量。第\ref{sec:q2}节另以两个离线整数模型作对照。
+\section{测试数据与补充推导}\label{app:data}
+
+\subsection{到达数据的顺序特征}\label{app:runs}
+以游程数（相邻两期类型不同的次数加 1）衡量到达顺序的混合程度。五组数据的游程数为 \RunsMin--\RunsMax。人数保持 $(50,30,20)$ 而均匀随机排列时，游程数的期望为 $63.0$，500 次模拟的中央 95\% 区间为 [\RunsLo, \RunsHi]，五组数据的游程数都落在该区间内。题目只给出了实现的序列，其生成机制未知；第\ref{sec:random}节因此另行生成随机排列与独立同分布两组序列，检验结论的稳健性。
+
+\subsection{库存缩放断点的核对}\label{app:breakpoints}
+把表\ref{tab:breakpoints}中各组影子价格 $\beta$ 代入对偶式\eqref{eq:dual}，可以分别得到表中五条直线形式的上界。在四个正断点 $17/25$、$99/145$、$29/35$ 与 $21/20$ 处，原始线性规划的目标值依次为 $564.4$、$16422/29$、$4510/7$ 和 $724$，均达到相邻两段的上界；库存为零时目标值为零。相邻断点处的原始最优解按 $\theta$ 线性插值后，在整个区间内仍然可行，收入等于同一条直线，因此各段表达式在区间内处处成立。例如 $\theta=0.681$ 时，线性规划的期望销量为 $(27.24,\,23.835,\,17)$，收入为 $565.080=680\times0.681+102$。
+
+\section{详细数值结果}\label{app:results}
+
+\subsection{算例 1 的精确结果}
+表\ref{tab:q1}列出了算例\ref{ex:q1}在不同销售期下各策略的精确期望收入，以及算法 1 相对最优策略的损失 $L^{*}(T)=1-\E R^{\AlgOne}(T)/V^{*}(T)$ 与缺货推荐次数 $W(T)$。
+
+\input{tables/q1}
+
+\FloatBarrier
+\subsection{五组数据上的详细结果}\label{app:course-results}
+表\ref{tab:main}给出主策略 \LPDual{} 在每组数据上的期望结果与单次购买模拟，表\ref{tab:aggregate}比较各策略在五组数据上的综合表现，表\ref{tab:product}按商品分解期望遗憾。
+
+\input{tables/main}
+\input{tables/aggregate}
+\input{tables/product}
+
+\FloatBarrier
+\subsection{生成序列与库存缩放}
+表\ref{tab:random}汇总了 1000 条生成序列上的期望遗憾与策略损失，表\ref{tab:theta}给出库存缩放实验的完整数值。
+
+\input{tables/random}
+\input{tables/theta}
+
+\FloatBarrier
+\subsection{规模扩展与较大实例}\label{app:large}
+表\ref{tab:scaling}给出销售期与库存同比例放大时的结果，表\ref{tab:large}与表\ref{tab:stress}分别列出随机生成的较大实例与更大规模的六个实例。
+
+\input{tables/scaling}
+\input{tables/large}
+\input{tables/stress}
+
+\section{实现细节与程序}\label{app:code}
+
+\subsection{实现细节与核对}\label{app:impl}
+\paragraph{线性规划的求解} \LPDual{} 复用同一个线性规划模型，每期只修改约束右端项与变量上界。首次遇到一个状态 $(\tau,c^{\tau})$ 时，程序重置单纯形基，以单线程对偶单纯形法冷启动求解，并缓存所得的库存对偶价格；同一状态再次出现时直接读取缓存。固定求解器版本、参数以及模型中行列的顺序后，即使最优对偶解不唯一，所取的价格也不随状态的访问次序改变，策略因而是状态的确定性函数。\LPFD{} 只使用最优目标值，可以沿用上一次求解的基热启动，并缓存各状态的最优值。比较评分之前，程序把评分舍入到小数点后九位，以免单纯形法的浮点误差影响并列的判断。
+
+\paragraph{精确评价的动作表} 两种线性规划策略的推荐依赖 $F(\tau\lambda,c)$ 在整个格点上的取值。本文对 $\tau=0,\ldots,99$ 与全部截断状态共求解约 283 万个线性规划（14 个进程并行，用时 \TableSeconds{} 秒），据此生成每个 $(h,i,c)$ 上的动作表。为核对动作表，本文在五组数据上各模拟 300 条购买路径，两种策略共 \VerifyDecisions{} 次决策中，动作表与在线策略程序给出的推荐集合不一致的次数为 \VerifyMismatch。\LPCount{} 的需求预测依赖已到达的人数，精确评价时同一期的不同库存状态共享同一份前缀计数。\IIDDP{} 的动作表约含 1150 万项，向量化递推用时约 \IIDSeconds{} 秒；一条序列的前向递推\eqref{eq:forward}约需 \ExactSeconds{} 秒。损失分解式\eqref{eq:pdl}两端的数值误差不超过 $\LossIdentityErr$。
+
+\paragraph{实验环境} 主实验使用 Python 3.11.9、Gurobi 13.0.3（单线程对偶单纯形法）、NumPy 1.26.4 与 pandas 2.2.3，随机种子为 20261107，五组数据使用相互独立的随机流。
+
+\subsection{蒙特卡洛统计量}\label{app:mc}
+对序列 $s$ 的第 $b$ 次重复，各策略共享同一组潜在首选 $J_{1:T}^{(s,b)}$。记策略 $\pi$ 的收入为 $R^{\pi}_{sb}$，$b=1,\ldots,B$，定义
+\begin{equation}
+\overline R_s^{\pi}=\frac1B\sum_{b=1}^{B}R^{\pi}_{sb},\qquad
+h_s^{\pi}=t_{0.975,B-1}\frac{\hat\sigma_s^{\pi}}{\sqrt B},\qquad
+\bar d_s^{\,\pi\pi'}=\frac1B\sum_{b=1}^{B}\bigl(R^{\pi}_{sb}-R^{\pi'}_{sb}\bigr),
+\label{eq:mcstats}
+\end{equation}
+其中 $\hat\sigma_s^{\pi}$ 为样本标准差，$h_s^{\pi}$ 是 95\% 置信区间的半宽；配对差 $\bar d_s^{\,\pi\pi'}$ 的半宽按同一公式，由逐次差值的样本标准差计算。主实验取 $B=2000$。
+
+\subsection{程序结构与运行}
+全部代码位于 \texttt{code} 目录，依赖见 \texttt{requirements.txt}。在线策略只求解连续线性规划，第\ref{sec:q2}节的两个离线整数模型仅作对照。
 \begin{itemize}
 \item \texttt{recommendation.py}：实例定义 \texttt{Instance}、可复用的流体线性规划 \texttt{FluidLP}、四种在线策略（\texttt{FixedTopK} 即算法 1、\texttt{Greedy}、\texttt{LPLookahead}、\texttt{LPDual}）、公共随机数模拟器 \texttt{simulate}、动态规划 \texttt{dp\_benchmark}，以及精确评价所需的 \texttt{exact\_forward} 与 \texttt{LPTables}。
-\item \texttt{run\_policy.py}：对任意到达序列 CSV（列 \texttt{t}, \texttt{i\_t}）运行指定策略，输出逐期推荐、购买、库存轨迹，以及总收入、剩余库存、离线基准与遗憾；可通过 JSON 文件指定任意 $m,n,T,K$ 的实例。
+\item \texttt{run\_policy.py}：对任意到达序列 CSV（列为 \texttt{t} 与 \texttt{i\_t}）运行指定策略，输出逐期的推荐、购买与库存轨迹，以及总收入、剩余库存、离线基准与遗憾；可通过 JSON 文件指定任意 $m,n,T,K$ 的实例。
 \item \texttt{experiments.py}：第\ref{sec:q1}节、第\ref{sec:q2}节与第\ref{sec:exp}节的全部实验，随机种子固定。
 \item \texttt{make\_assets.py}：读取 \texttt{results} 目录中的结果，生成论文的表格、图形与数值宏。
 \item \texttt{tests.py}：自动化测试。
@@ -17,22 +74,24 @@ python experiments.py all --workers 4
 python experiments.py stress --workers 3
 python make_assets.py
 \end{verbatim}
-在线服务中，平台创建一次策略对象，每期调用 \texttt{recommend(i, c, H)} 得到推荐集合，其中 \texttt{i} 为顾客类型（从 0 开始编号），\texttt{c} 为当前库存，\texttt{H} 为含本期在内的剩余期数；观察到购买结果后由平台更新库存。
+在线服务中，平台创建一次策略对象，每期调用 \texttt{recommend(i, c, H)} 得到推荐集合，其中 \texttt{i} 为顾客类型（从 0 开始编号），\texttt{c} 为当前库存，\texttt{H} 为含本期在内的剩余期数；观察到购买结果后，由平台更新库存。
 
-\section{自动化测试}\label{app:tests}
-在 conda base 的 Python 3.12.7 与 Gurobi 13.0.3 环境中执行 \texttt{python tests.py}，17 项测试全部通过。下表列出各组的验收内容。
-\begin{center}
-\small
+\subsection{自动化测试}\label{app:tests}
+在 Python 3.11.9 与 Gurobi 13.0.3 环境中执行 \texttt{python tests.py}，17 项测试全部通过。表\ref{tab:tests}列出了各组测试核对的内容。
+
+\begin{table}[htbp]
+\centering\small
+\caption{自动化测试的内容}\label{tab:tests}
 \begin{tabularx}{\linewidth}{@{}l r X@{}}
 \toprule
 测试组 & 项数 & 核对内容 \\
 \midrule
-流体模型 & 4 & 课程实例的目标值 706、销量和原始对偶相等；商品与推荐集合两种 LP 等价；五段库存价格及四个断点；两期反例的固定方案、在线最优和流体值分别为 0.6、0.84、1。\\
-动态规划 & 2 & 递归枚举与 Bellman 方程相符，前向传播与后向递推对贪心、独立到达策略和预知序列策略给出相同收入。\\
-策略与模拟 & 10 & 在线推荐与动作表、向量化与逐项排序、剩余人数预测与购买模拟相互核对。涵盖单期只累计一次到达、不同维度的可行性和前缀因果性、缺货展示、购买概率、零分并列、全商品展示与非法输入。\\
-反例 & 1 & 题一中固定推荐和可行策略的闭式期望收入与精确计算一致。\\
+流体模型 & 4 & 测试实例的目标值 706、销量以及原始与对偶目标值相等；以商品和以推荐集合为变量的两种线性规划等价；五段库存价格及四个断点；两期例子中固定方案、在线最优与流体值分别为 0.6、0.84 和 1。\\
+动态规划 & 2 & 递归枚举与 Bellman 方程的结果相符；对贪心算法、独立到达策略和预知序列策略，前向递推与后向递推给出相同的期望收入。\\
+策略与模拟 & 10 & 在线推荐与动作表、向量化与逐项排序、剩余人数预测与购买模拟相互核对，涵盖单期只累计一次到达、不同维度下的可行性与不依赖未来信息、缺货展示、购买概率、零分并列、全商品展示与非法输入。\\
+算例 & 1 & 第\ref{sec:q1}节算例中固定推荐与可行策略的闭式期望收入与精确计算一致。\\
 \bottomrule
 \end{tabularx}
-\end{center}
+\end{table}
 
-剩余人数预测的回归例含 18 期、三类顾客人数 $(8,5,5)$。逐状态枚举在每期只登记一次当期顾客，期末计数恢复为 $(8,5,5)$，对偶策略的期望收入为 110.618000，与独立构造的动作表一致。
+剩余人数预测的回归测试使用一个 18 期、三类顾客人数为 $(8,5,5)$ 的例子。逐状态枚举在每期只登记一次当期顾客，期末计数恢复为 $(8,5,5)$，对偶策略的期望收入为 110.618000，与独立构造的动作表一致。

@@ -1,7 +1,7 @@
 \section{数值实验}\label{sec:exp}
 
 \subsection{实验设计}\label{sec:design}
-表\ref{tab:policies}列出各策略可观察的信息。主策略 \LPDual{} 根据当前类型、库存、剩余期数和到达率决策。图例中的 \textsf{Greedy} 对应贪心算法。\LPCount{} 额外知道各类型总人数，\SeqDP{} 预知整条类型序列。所有序列使用相同的决策规则。
+表\ref{tab:policies}列出了参与比较的七种策略及其决策所用的信息。除 \SeqDP{} 外，其余策略都是可以实施的在线策略，其中 \LPCount{} 额外假定平台知道各类型的总人数；\SeqDP{} 预知整条类型序列，只作为基准。各策略在不同序列上使用同一套参数，不针对单条序列调整。图中以 \textsf{Greedy} 表示贪心算法。
 
 \begin{table}[htbp]
 \centering\small
@@ -10,7 +10,7 @@
 \toprule
 策略 & 推荐规则 & 决策所用信息 & 每期计算\\
 \midrule
-\AlgOne{} & 题目算法 1：按 $v_{ij}$ 固定推荐前 $K$ 件，不检查库存 & $i_t$ & 无\\
+\AlgOne{} & 题目中的算法 1：按 $v_{ij}$ 固定推荐前 $K$ 件，不检查库存 & $i_t$ & 无\\
 \Greedy{} & 在有货商品中按 $v_{ij}$ 推荐前 $K$ 件 & $i_t,\ c_t$ & 排序\\
 \LPDual{} & 算法\ref{alg:dual}，机会成本取对偶价格\eqref{eq:theta_dual} & $i_t,\ c_t,\ \tau,\ \lambda$ & 1 个 LP\\
 \LPFD{} & 算法\ref{alg:dual}，机会成本取有限差分\eqref{eq:theta_fd} & $i_t,\ c_t,\ \tau,\ \lambda$ & $\le n+1$ 个 LP\\
@@ -21,94 +21,74 @@
 \end{tabularx}
 \end{table}
 
-实验分为六组：
-\begin{enumerate}[label=(\arabic*)]
-\item 题目给出的五份数据：精确评价各策略，并对每份数据做 $B=2000$ 次蒙特卡洛重复（第\ref{sec:main}--\ref{sec:where}节）；
-\item 1000 条生成序列：500 条人数为 $(50,30,20)$ 的随机排列，500 条按 $\lambda$ 独立同分布生成的序列（第\ref{sec:random}节）；
-\item 六种分块到达顺序，检验需求预测失准时的表现（第\ref{sec:order}节）；
-\item 库存缩放 $\theta\in\{0.3,0.4,\ldots,1.2\}$ 与推荐位数 $K\in\{1,2,3\}$（第\ref{sec:sens}节）；
-\item 销售期 $T$ 从 25 增至 1600、库存同比例放大（第\ref{sec:scale}节）；
-\item 随机生成的较大实例，补充实验将规模扩展至 $(m,n,T,K)=(40,48,1000,10)$（第\ref{sec:scale}节）。
-\end{enumerate}
-前四组实验固定每条到达序列，用第\ref{sec:exact}节的递推计算条件期望。后两组通过蒙特卡洛模拟记录收入和耗时，并对具有多条序列或多个实例的配置计算置信区间。原始实验环境为 Python 3.11.9、Gurobi 13.0.3（单线程对偶单纯形法）和 NumPy 1.26.4。
+实验共分六组。第一组在题目的五组数据上精确评价各策略，并对每组数据做 $B=2000$ 次蒙特卡洛重复（第\ref{sec:main}--\ref{sec:where}节）；第二组在 1000 条生成序列上检验结论的稳健性（第\ref{sec:random}节）；第三组构造六种分块到达顺序，考察需求预测失准时的表现（第\ref{sec:order}节）；第四组改变库存水平与推荐位数（第\ref{sec:sens}节）；第五、六组分别放大销售期和问题规模，考察遗憾与计算时间的变化（第\ref{sec:scale}节）。前四组固定每条到达序列，用第\ref{sec:exact}节的递推精确计算条件期望；后两组规模较大，改用蒙特卡洛模拟，并以独立的序列或实例为单位构造置信区间。蒙特卡洛模拟中，各策略在同一次重复里共享同一组潜在首选（公共随机数），策略之间的收入差异只来自推荐决策本身。线性规划用 Gurobi\cite{gurobi} 求解，实验环境与随机种子见附录\ref{app:impl}。
 
-\subsection{五份数据上的结果}\label{sec:main}
-五份数据的离线基准均为 706。\LPDual{} 的平均期望收入为 \ERDual，平均期望遗憾为 \GavgDual，最大期望遗憾为 \GmaxDual。三种商品的平均期末库存分别为 0.903、6.178 和 12.609 件，商品 1 的平均售罄概率为 71.6\%。五条首次购买路径的平均收入为 676.8，平均和最大样本遗憾分别为 \FirstMeanRegret{} 和 \FirstMaxRegret，缺货推荐共 \FirstOosSlots{} 次。附录表\ref{tab:main}和表\ref{tab:aggregate}给出逐序列结果和各策略的完整对比。
+\subsection{五组数据上的结果}\label{sec:main}
+先看主策略 \LPDual{} 的表现。五组数据的离线基准均为 706。对购买结果取期望后，\LPDual{} 的平均期望收入为 \ERDual，平均期望遗憾为 \GavgDual，五组中最大的期望遗憾为 \GmaxDual。三种商品的平均期末库存分别为 0.903、6.178 和 12.609 件，商品 1 在期末售罄的平均概率为 71.6\%。若按题目的定义对每组数据各模拟一次实际购买，五条路径的收入依次为 678、710、680、660 和 656，平均遗憾为 \FirstMeanRegret，最大为 \FirstMaxRegret；其中第 2 组数据的这次收入超过 706，遗憾为负。五条路径均未出现缺货推荐。单次实现的遗憾波动远大于策略之间的差别，比较策略因此应以期望遗憾为准。逐组的期望结果、单次模拟的期末库存以及各策略的完整对比见附录表\ref{tab:main}与表\ref{tab:aggregate}。
 
-与其他策略相比：
-\begin{itemize}
-\item \LPDual{} 在全部五份数据上都高于 \Greedy{}，期望收入差为 \DualGreedyMin--\DualGreedyMax；在 \DualFDWins{} 份数据上高于 \LPFD{}，平均高 \DualFDAvg。
-\item \IIDDP{} 是独立同分布到达假设下的最优在线策略，在五份数据上的平均期望收入为 \ERIID{}。它在 4 份数据上高于 \LPDual{}（差距不超过 0.22），但在数据 1 上低 0.67，平均因而略低于 \LPDual{}。\IIDDP{} 为后段可能到来的类型 2 顾客保留安全库存（预留阈值约为 \LPDual{} 的两倍，见图\ref{fig:threshold}）。数据 1 的第 91--93 期连续到达 3 位类型 1 顾客，\IIDDP{} 不向他们推荐商品 1，而第 94--100 期只有 3 位类型 2 顾客，保留的商品 1 有一部分没能售出：它在数据 1 上的策略损失有 99\% 属于多留，集中在第 92、93 期，期末商品 1 的售罄概率只有 58\%，\SeqDP{} 为 72\%。第\ref{sec:random}节的 1000 条生成序列上，\IIDDP{} 平均更优，五份数据上的平均排序受数据 1 影响。
-\item \SeqDP{} 的平均期望收入为 \ERSeq，是任何在线策略在这五份数据上的上限。\LPDual{} 与该基准的平均期望收入差为 \LavgDual。
-\item 算法 1 在五份数据上的期望收入都是 \AlgOneER{}，平均每条路径出现 \AlgOneOOS{} 次缺货推荐，比 \Greedy{} 低 \AlgOneLossGreedy。
-\end{itemize}
-
-对六种可模拟策略和五份数据分别构造模拟均值的 95\% 置信区间，\MCtotal{} 个区间中有 \MCinside{} 个包含相应的精确期望收入，最大标准化偏差为 \MCmaxZ。每份数据做 $B=2000$ 次重复，\LPDual{} 收入均值区间的平均半宽为 \MChw{}，大于它与 \Greedy{} 的平均收入差 \DualGreedyAvg。两种策略在 \MCpairEqual\% 的配对重复中收入相同，配对差区间的平均半宽仅为 \MCpairhw。图\ref{fig:mainloss}给出四种策略在各序列上与预知序列最优策略的精确收入差。
+与其他策略相比，\LPDual{} 在全部五组数据上的期望收入都高于贪心算法，差值为 \DualGreedyMin--\DualGreedyMax，平均为 \DualGreedyAvg；它在 \DualFDWins{} 组数据上高于 \LPFD{}，平均高 \DualFDAvg。算法 1 在五组数据上的期望收入都是 \AlgOneER，比贪心算法低 \AlgOneLossGreedy，每条购买路径平均出现 \AlgOneOOS{} 次缺货推荐。\SeqDP{} 的平均期望收入为 \ERSeq，是任何在线策略在这五组数据上所能达到的上限。\LPDual{} 与它平均只差 \LavgDual，即使预知全部顾客的类型，期望收入也只能再提高这么多。图\ref{fig:mainloss}给出了各策略在每组数据上的策略损失。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/main_loss.pdf}
-\caption{五份数据上各策略的策略损失 $L_s=V^{\seq}_s-\E R_T$（精确值）}
+\caption{五组数据上各策略的策略损失 $L_s=V^{\seq}_s-\E R_T$（精确值）}
 \label{fig:mainloss}
 \end{figure}
 
-\subsection{遗憾的构成}\label{sec:decomp}
-五份数据的流体松弛间隙 $F_s-V^{\seq}_s$ 介于 \FluidGapMin{} 与 \FluidGapMax{} 之间，平均为 \FluidGap，占 \LPDual{} 平均期望遗憾的 \FluidShare\%。式\eqref{eq:gap}中的另一项为 \LavgDual，衡量 \LPDual{} 与预知类型序列的最优决策之间的平均收入差，其中也包含未来顾客类型未知的代价。
+\IIDDP{} 是独立同分布到达假设下的最优在线策略，平均期望收入为 \ERIID，与 \LPDual{} 相当：它在 4 组数据上略高（差距不超过 0.22），在第 1 组数据上则低 0.67。第 1 组数据上的差距源于 \IIDDP{} 预留较多：它为后段可能到来的类型 2 顾客保留了安全库存，预留阈值约为 \LPDual{} 的两倍（图\ref{fig:threshold}）。第 1 组数据的第 91--93 期连续到达类型 1 顾客，\IIDDP{} 没有向他们推荐商品 1，而第 94--100 期只来了 3 位类型 2 顾客，保留的商品 1 有一部分未能售出。\IIDDP{} 在该组数据上的策略损失有 99\% 来自多留，期末商品 1 的售罄概率只有 58\%，而 \SeqDP{} 为 72\%。在第\ref{sec:random}节的 1000 条生成序列上，\IIDDP{} 平均优于 \LPDual{}，五组数据上的平均排序主要受第 1 组数据的影响。
 
-由于 $R_T=\sum_jr_j(C_j-c_{T+1,j})$ 且 $F=\sum_jr_js^{*}_j$（$s^{*}=(40,29,37/3)$ 为流体最优销量），期望遗憾可以按商品精确分解：
+蒙特卡洛模拟验证了精确计算的结果：对六种可模拟的策略和五组数据分别构造模拟均值的 95\% 置信区间，\MCtotal{} 个区间全部包含相应的精确期望收入，最大标准化偏差为 \MCmaxZ。但模拟很难区分这些策略。即使每组数据重复 2000 次，\LPDual{} 收入均值置信区间的平均半宽也有 \MChw，大于它与贪心算法的平均收入差 \DualGreedyAvg。借助公共随机数，两种策略在 \MCpairEqual\% 的配对重复中收入完全相同，配对差的置信区间半宽只有 \MCpairhw，足以分辨二者。即便如此，配对模拟每次只能比较两种策略，而精确计算可以直接给出每种策略的期望收入，因此本文以精确计算作为主要的评价方法。
+
+\subsection{遗憾的构成}\label{sec:decomp}
+五组数据的流体松弛间隙 $F_s-V^{\seq}_s$ 介于 \FluidGapMin{} 与 \FluidGapMax{} 之间，平均为 \FluidGap，占 \LPDual{} 平均期望遗憾的 \FluidShare\%。换言之，\LPDual{} 的遗憾几乎全部来自流体上界自身的松弛，而不是推荐决策。
+
+期望遗憾还可以按商品精确分解。由于 $R_T=\sum_jr_j(C_j-c_{T+1,j})$ 且 $F=\sum_jr_js^{*}_j$，其中 $s^{*}=(40,29,37/3)$ 为流体最优销量，有
 \begin{equation}
 G_s=\sum_{j=1}^{n}\delta_j,\qquad \delta_j=r_j\bigl(\E c_{T+1,j}-\bar c_j\bigr),\qquad \bar c_j=C_j-s^{*}_j,
 \label{eq:productgap}
 \end{equation}
-其中 $\bar c=(0,\,6,\,38/3)$ 是流体解的期末库存。表\ref{tab:product}中商品 1 的收入差额为 \ContribOneDual，占 \LPDual{} 平均期望遗憾的 \ContribOneShare\%。这个数字由该策略的期末库存计算。为区分需求波动和展示规则的影响，可以计算两种曝光范围下的余量。
-\begin{itemize}
-\item 算法 1 只向类型 1、2 展示商品 1。潜在需求 $D_{12}$ 服从两个独立二项变量 $\mathrm{Bin}(50,0.6)$ 和 $\mathrm{Bin}(30,0.4)$ 之和，其均值为 42，标准差为 \DemandOneSd。虽然均值超过库存 40，仍有 \DemandOneShort\% 的概率需求少于库存，期末平均剩余 $\E(40-D_{12})^+=\DemandOneLeft$ 件。
-\item 类型 3 首选商品 1 的概率也有 $0.1$。若向三类顾客都展示有货的商品 1，潜在需求为 $D_{\mathrm{all}}=D_{12}+D_3$，其中 $D_3\sim\mathrm{Bin}(20,0.1)$ 与前两类需求独立。此时商品 1 的期末期望余量降为 $\E(40-D_{\mathrm{all}})^+=\DemandOneLeftAll$ 件。这给出任意策略的商品 1 期末期望余量下界。总收入同时取决于商品 1 的新增销量与被替换商品的销量变化。
-\end{itemize}
+其中 $\bar c=(0,\,6,\,38/3)$ 是流体解的期末库存。对 \LPDual{}，商品 1 的贡献 $\delta_1=\ContribOneDual$，占平均期望遗憾的 \ContribOneShare\%（各策略的分解见附录表\ref{tab:product}）。也就是说，遗憾主要来自商品 1 在期末仍有剩余，而流体解假定它恰好售完。
 
-\input{tables/product}
+商品 1 的期末余量主要由需求的随机波动决定。在算法 1 下，只有类型 1、2 的顾客看到商品 1，其潜在需求 $D_{12}$ 是 $\mathrm{Bin}(50,0.6)$ 与 $\mathrm{Bin}(30,0.4)$ 两个独立二项变量之和，均值为 42，标准差为 \DemandOneSd。虽然均值超过库存 40，需求仍有 \DemandOneShort\% 的概率低于库存，期末平均剩余 $\E(40-D_{12})^+=\DemandOneLeft$ 件。类型 3 顾客首选商品 1 的概率也有 $0.1$。若向三类顾客都展示有货的商品 1，潜在需求变为 $D_{\mathrm{all}}=D_{12}+D_3$，其中 $D_3\sim\mathrm{Bin}(20,0.1)$ 与前两类需求独立，期末期望余量降为 $\E(40-D_{\mathrm{all}})^+=\DemandOneLeftAll$ 件。这是任何策略下商品 1 期末期望余量的下界；不过向更多顾客展示商品 1 会挤占其他商品的推荐位，总收入还要计入后者的销量变化。
 
-图\ref{fig:dist}给出 \LPDual{} 在数据 1 上的精确收入分布。单条路径收入超过 $F=706$ 的概率为 \ProbAboveFDOne\%（五份数据为 \PnegDualMin\%--\PnegDualMax\%）。表\ref{tab:main}的首次模拟保留了这种购买波动，按购买结果取条件期望后则可直接比较同一到达序列上的两种策略。
+图\ref{fig:dist}给出了 \LPDual{} 在第 1 组数据上的收入分布。单条路径的收入超过 $F=706$ 的概率为 \ProbAboveFDOne\%（五组数据为 \PnegDualMin\%--\PnegDualMax\%），这正是单次模拟的遗憾可能为负的原因。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.66\linewidth]{figures/revenue_dist.pdf}
-\caption{\LPDual{} 在数据 1 上的总收入 $R_T$ 的精确分布}
+\caption{\LPDual{} 在第 1 组数据上总收入 $R_T$ 的精确分布}
 \label{fig:dist}
 \end{figure}
 
 \subsection{策略损失的来源}\label{sec:where}
-为了定位策略损失，以 \SeqDP{} 的价值函数为尺度评价每一期的决策。令
+为定位策略损失，本文以 \SeqDP{} 的价值函数为尺度评价每一期的决策。令
 \begin{equation}
-Q_t(c,S)=\sum_{j\in S\cap A(c)}p_{i_tj}\bigl[r_j+V_{t+1}(c-e_j)-V_{t+1}(c)\bigr],\qquad Q^{*}_t(c)=\max_{S\subseteq A(c),|S|\le K}Q_t(c,S),
+Q_t(c,S)=\sum_{j\in S\cap A(c)}p_{i_tj}\bigl[r_j+V_{t+1}(c-e_j)-V_{t+1}(c)\bigr],\qquad Q^{*}_t(c)=\max_{S\subseteq A(c),\,|S|\le K}Q_t(c,S).
 \end{equation}
 由 $V_t=V_{t+1}+Q^{*}_t$ 逐期展开，对任意策略 $\pi$ 有
 \begin{equation}
 L_s(\pi)=\sum_{t=1}^{T}\E_{\pi}\bigl[Q^{*}_t(c_t)-Q_t(c_t,S^{\pi}_t)\bigr],
 \label{eq:pdl}
 \end{equation}
-求和中的每一项都非负，表示第 $t$ 期决策相对最优决策的期望损失，期望按策略 $\pi$ 自身的库存分布计算。本文用第\ref{sec:exact}节的前向递推精确计算式\eqref{eq:pdl}，数值上 $|\sum_t(\cdot)-L_s|\le\LossIdentityErr$。按决策类型，把每一期的损失分为三类：$L^{\mathrm{sell}}$ 为类型 1 顾客看到了最优决策不推荐的商品 1（多卖），$L^{\mathrm{hold}}$ 为类型 1 顾客没有看到最优决策推荐的商品 1（多留），$L^{\mathrm{oth}}$ 为其余决策的损失；再按时段把损失分为 $L_{[1,60]}$、$L_{[61,90]}$、$L_{[91,100]}$。
+其中期望按策略 $\pi$ 自身的库存分布计算。求和中的每一项都非负，表示第 $t$ 期的决策相对最优决策的期望损失，可以用第\ref{sec:exact}节的前向递推精确计算。按决策类型，每一期的损失可分为三类：$L^{\mathrm{sell}}$ 为类型 1 顾客看到了最优决策不推荐的商品 1（多卖），$L^{\mathrm{hold}}$ 为类型 1 顾客没有看到最优决策推荐的商品 1（多留），$L^{\mathrm{oth}}$ 为其余决策的损失。按时段，损失又可分为 $L_{[1,60]}$、$L_{[61,90]}$ 和 $L_{[91,100]}$。表\ref{tab:loss}与图\ref{fig:losstime}给出了四种策略的损失分解。
 
 \input{tables/loss}
-
-表\ref{tab:loss}与图\ref{fig:losstime}给出四种策略的损失分解。贪心算法、\LPFD{} 和 \LPDual{} 的损失主要集中在以下决策和时段。
-\begin{itemize}
-\item \Greedy{} 的主要损失是多卖（\LossSellGreedy）。它对类型 1 顾客始终推荐商品 1，商品 1 售罄得过早：第 80 期结束时，\Greedy{} 下商品 1 已售罄的概率为 \SoldOutEightyGreedy\%，\LPDual{} 为 \SoldOutEightyDual\%，\LPFD{} 与 \IIDDP{} 更低。售罄之后，首选商品 1 的类型 2 顾客错过购买机会，损失集中在第 61--90 期（\LossMidGreedy）。
-\item \LPFD{} 的总损失为 \LavgFD，主要是多留（\LossHoldFD），时间上集中在最后 10 期（\LossEndFD），与第\ref{sec:behavior}节式\eqref{eq:fdend}的分析一致：有限差分在期末高估最后一件商品 1 的价值，把它留给不一定到来的类型 2 顾客。期末商品 1 的售罄概率只有 \SoldOutEndFD\%，低于 \SeqDP{} 的 \SoldOutEndSeq\%。
-\item \LPDual{} 介于两者之间，多卖 \LossSellDual、多留 \LossHoldDual，总损失最小。命题\ref{prop:order}中 $0=\theta^{\Greedy}\le\beta\le\Delta$ 的大小关系，在这里对应 \Greedy{} 偏激进、\LPFD{} 偏保守、\LPDual{} 居中。
-\end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/loss_time.pdf}
-\caption{五份数据平均的累计策略损失（左）与商品 1 已售罄的概率 $\Pr(c_{t,1}=0)$（右）}
+\caption{五组数据平均的累计策略损失（左）与商品 1 已售罄的概率 $\Pr(c_{t,1}=0)$（右）}
 \label{fig:losstime}
 \end{figure}
 
-\subsection{生成序列上的表现}\label{sec:random}
-为区分顺序变化与顾客构成变化，本文生成两组序列。第一组把 $(50,30,20)$ 位顾客均匀随机排列，五份课程数据也具有这一人数构成。五条课程序列的游程数均落在均匀随机排列的中央 95\% 参照区间。第二组令各期类型按 $\lambda$ 独立同分布到达，人数也随抽样变化，因此 $F_s$ 介于 \FminIid{} 与 \FmaxIid{} 之间。每组生成 500 条序列，逐条计算期望收入，结果见表\ref{tab:random}和图\ref{fig:random}。
+贪心算法的损失主要是多卖（\LossSellGreedy）。它对类型 1 顾客始终推荐商品 1，使商品 1 售罄得过早：第 80 期结束时，贪心算法下商品 1 已售罄的概率为 \SoldOutEightyGreedy\%，\LPDual{} 为 \SoldOutEightyDual\%，\LPFD{} 与 \IIDDP{} 更低。售罄之后，首选商品 1 的类型 2 顾客便失去了购买机会，因此贪心算法的损失集中在第 61--90 期（\LossMidGreedy）。
 
-\input{tables/random}
+\LPFD{} 的偏差方向恰好相反。它的总损失为 \LavgFD，其中多留占 \LossHoldFD，时间上集中在最后 10 期（\LossEndFD），与第\ref{sec:behavior}节式\eqref{eq:fdend}的分析一致：有限差分在期末高估了最后一件商品 1 的价值，把它留给不一定到来的类型 2 顾客。期末商品 1 的售罄概率因此只有 \SoldOutEndFD\%，低于 \SeqDP{} 的 \SoldOutEndSeq\%。
+
+\LPDual{} 介于两者之间，多卖 \LossSellDual，多留 \LossHoldDual，总损失在四种策略中最小。这一结果与命题\ref{prop:order}给出的排序 $0=\theta^{\Greedy}\le\beta\le\Delta$ 相吻合：贪心算法偏激进，\LPFD{} 偏保守，\LPDual{} 居中。
+
+\subsection{生成序列上的表现}\label{sec:random}
+为检验上述结论是否依赖于五组给定数据，本文生成两组序列。第一组把 $(50,30,20)$ 位顾客均匀随机排列，与给定数据的人数构成相同；第二组令各期类型按 $\lambda$ 独立同分布地抽取，人数也随之变化，因此 $F_s$ 介于 \FminIid{} 与 \FmaxIid{} 之间。每组各 500 条序列，逐条精确计算期望收入。图\ref{fig:random}给出了策略损失的分布，汇总统计量见附录表\ref{tab:random}。
 
 \begin{figure}[htbp]
 \centering
@@ -117,24 +97,16 @@ L_s(\pi)=\sum_{t=1}^{T}\E_{\pi}\bigl[Q^{*}_t(c_t)-Q_t(c_t,S^{\pi}_t)\bigr],
 \label{fig:random}
 \end{figure}
 
-固定人数随机排列组中，\LPDual{} 的平均期望遗憾为 \GavgDualPerm，低于 \Greedy{} 的 \GavgGreedyPerm{} 与 \LPFD{} 的 \GavgFDPerm。\IIDDP{} 的平均策略损失为 \LavgIIDPerm，低于 \LPDual{} 的 \LavgDualPerm。这里是无放回抽取：若已观察 $t$ 人、其中类型 $i$ 有 $n_{ti}$ 人，给定总人数时下一位客人属于该类的概率为 $(N_i-n_{ti})/(T-t)$（$t<T$）。\IIDDP{} 在这一组仍按 $\lambda_i$ 预测后续到达。第二组的独立同分布到达满足式\eqref{eq:iiddp}的假设，\IIDDP{} 在该分布下最大化期望收入；这 500 条序列上的平均期望遗憾为 \GavgIIDIid，\LPDual{} 为 \GavgDualIid。
+在随机排列组中，\LPDual{} 的平均期望遗憾为 \GavgDualPerm，低于贪心算法的 \GavgGreedyPerm{} 与 \LPFD{} 的 \GavgFDPerm。\IIDDP{} 的平均策略损失为 \LavgIIDPerm，低于 \LPDual{} 的 \LavgDualPerm。值得注意的是，这一组的到达并不满足 \IIDDP{} 的假设：总人数固定时，后续到达相当于无放回抽取，若已观察的 $t$ 人中类型 $i$ 有 $n_{ti}$ 人，下一位顾客属于类型 $i$ 的概率为 $(N_i-n_{ti})/(T-t)$，而 \IIDDP{} 仍按 $\lambda_i$ 预测。在独立同分布组中，到达满足 \IIDDP{} 的假设，它在该分布下最大化期望收入，平均期望遗憾为 \GavgIIDIid，\LPDual{} 为 \GavgDualIid。
 
-\LPFD{} 的损失分布有一条长尾，最大值为 \LmaxFDPerm，而 \LPDual{} 不超过 \LmaxDualPerm。长尾来自期末的过度预留：\LPFD{} 的策略损失与最后 10 期类型 2 顾客人数的相关系数为 \CorrFDLastTen{}，损失最大的 10 条序列在最后 10 期至多有 \TopFDLastTenMax{} 位类型 2 顾客（期望为 3 位）。\Greedy{} 与 \LPDual{} 的损失则与最后 20 期类型 2 的人数正相关（相关系数分别为 \CorrGreedyLastTwenty{} 与 \CorrDualLastTwenty{}），它们的主要风险是多卖，后段类型 2 顾客越多，越早售罄商品 1 的代价越大。算法 1 的推荐集合只依赖顾客类型，各商品的销量只取决于各类型的人数，与到达顺序无关，因此它在全部 500 条随机排列上的期望收入相同。
+\LPFD{} 的损失分布有一条长尾，最大值为 \LmaxFDPerm，而 \LPDual{} 不超过 \LmaxDualPerm。长尾同样来自期末的过度预留：\LPFD{} 的策略损失与最后 10 期类型 2 顾客人数的相关系数为 \CorrFDLastTen，损失最大的 10 条序列在最后 10 期至多只有 \TopFDLastTenMax{} 位类型 2 顾客，而期望人数为 3 位。贪心算法与 \LPDual{} 的损失则与最后 20 期类型 2 顾客的人数正相关，相关系数分别为 \CorrGreedyLastTwenty{} 与 \CorrDualLastTwenty。二者的主要风险是多卖：后段的类型 2 顾客越多，过早售罄商品 1 的代价就越大。至于算法 1，它的推荐只依赖顾客类型，各商品的销量只取决于各类型的人数而与到达顺序无关，因此在全部 500 条随机排列上的期望收入都相同。
 
 \subsection{到达顺序与需求预测}\label{sec:order}
-\LPDual{}、\LPFD{} 与 \IIDDP{} 都假设未来顾客按 $\lambda$ 到达。为检验预测失准的后果，本文把三类顾客分块排列，构造六种极端到达顺序，结果见表\ref{tab:order}。
+\LPDual{}、\LPFD{} 与 \IIDDP{} 都假定后续顾客按 $\lambda$ 到达。为检验预测严重失准时的后果，本文把三类顾客分块排列，构造六种极端的到达顺序，结果见表\ref{tab:order}。
 
 \input{tables/order}
 
-顺序 $2\to1\to3$ 下，三种依赖到达率的策略都明显变差：\LPDual{} 为 \BlockDual，\LPFD{} 为 \BlockFD，\IIDDP{} 为 \BlockIID，而 \Greedy{} 达到 \BlockGreedy，与 \SeqDP{} 的 \BlockSeq{} 几乎相同。图\ref{fig:order}显示了原因：第 31--80 期到达的全部是类型 1 顾客，策略仍然预期此后有 30\% 的顾客属于类型 2，按第\ref{sec:behavior}节的预留阈值为它们保留商品 1；实际上第 30 期之后不再有类型 2 顾客，保留的库存最终无人购买。期末商品 1 的期望剩余为 \BlockEconeDual（\LPDual）和 \BlockEconeIID（\IIDDP），\Greedy{} 只剩 \BlockEconeGreedy。损失分解显示，\LPDual{} 的 \LossBlockDual{} 策略损失中，多留占 \HoldBlockDual。\IIDDP{} 对到达率的依赖最强，预留最多，损失也最大。
-
-\LPCount{} 用剩余人数代替到达率预测。顺序 $2\to1\to3$ 下，第 30 期之后，类型 2 的剩余人数降为零，策略增加了对类型 1 顾客的商品 1 推荐，期望收入为 \BlockCount，与 \SeqDP{} 接近。
-
-顺序 $1\to2\to3$ 下，\LPCount{} 的期望收入为 \BlockOTTCount，\LPDual{} 与 \SeqDP{} 分别为 \BlockOTTDual{} 和 \BlockOTTSeq。类型 2 对商品 1 的需求为 $D_2\sim\mathrm{Bin}(30,0.4)$。\LPCount{} 在前 50 期按照 $D_2$ 的均值 12 件估计所需的预留量。\LPDual{} 则按 $0.3(100-t)$ 预测后续类型 2 人数，产生较少的预留，其收入更接近序列最优值。
-
-把预留单独写成报童问题，多留一件而最终无人购买的代价为 9，即卖给类型 1 顾客的净收益。少留一件的代价为 $10-9=1$，即两类顾客之间的净收益差。在这一成本设定下，最优预留量取 $D_2$ 的 10\% 分位数 \NewsQuantile{} 件。按均值预留 12 件时，期望剩余 \NewsLeft{} 件，期望损失为 \NewsCostMean；按该分位数预留，期望损失降为 \NewsCostOpt。\LPCount{} 的商品 1 期末期望库存为 \BlockOTTEconeCount，\SeqDP{} 为 \BlockOTTEconeSeq。顺序 $1\to3\to2$ 也给出同方向的结果（\LPCount{} 为 \BlockOTWCount，\SeqDP{} 为 \BlockOTWSeq）。
-
-五份给定数据上，\LPCount{} 的平均期望收入为 \ERCount，略低于 \LPDual{} 的 \ERDual。在分块顺序 $2\to1\to3$ 下，剩余人数预测的增收主要来自在第 31 期后释放为类型 2 顾客预留的库存。
+在顺序 $2\to1\to3$ 下，三种依赖到达率的策略都明显变差：\LPDual{} 为 \BlockDual，\LPFD{} 为 \BlockFD，\IIDDP{} 为 \BlockIID，而贪心算法达到 \BlockGreedy，与 \SeqDP{} 的 \BlockSeq{} 几乎相同。图\ref{fig:order}揭示了原因。第 31--80 期到达的全部是类型 1 顾客，策略却仍预期此后有 30\% 的顾客属于类型 2，并按第\ref{sec:behavior}节的预留阈值为他们保留商品 1；实际上第 30 期之后再无类型 2 顾客，保留的库存最终无人购买。期末商品 1 的期望剩余在 \LPDual{} 下为 \BlockEconeDual，在 \IIDDP{} 下为 \BlockEconeIID，而贪心算法只剩 \BlockEconeGreedy。损失分解显示，\LPDual{} 在这一顺序下的策略损失为 \LossBlockDual，其中 \HoldBlockDual{} 来自多留。\IIDDP{} 对到达率的依赖最强，预留最多，损失也最大。
 
 \begin{figure}[htbp]
 \centering
@@ -143,53 +115,44 @@ L_s(\pi)=\sum_{t=1}^{T}\E_{\pi}\bigl[Q^{*}_t(c_t)-Q_t(c_t,S^{\pi}_t)\bigr],
 \label{fig:order}
 \end{figure}
 
-\subsection{库存水平与推荐位数}\label{sec:sens}
-把三种商品的库存同比例缩放为 $\lfloor\theta C\rceil$（四舍五入），在五份数据上精确评价各策略，结果见表\ref{tab:theta}与图\ref{fig:theta}。
+\LPCount{} 以剩余人数代替到达率预测需求。在顺序 $2\to1\to3$ 下，第 30 期之后类型 2 的剩余人数降为零，策略不再为其预留商品 1，转而把商品 1 推荐给类型 1 顾客，期望收入为 \BlockCount，与 \SeqDP{} 几乎相同。
 
-\input{tables/theta}
+不过，准确的人数信息并不总是有益。在顺序 $1\to2\to3$ 下，\LPCount{} 的期望收入为 \BlockOTTCount，低于 \LPDual{} 的 \BlockOTTDual{} 和 \SeqDP{} 的 \BlockOTTSeq。前 50 期中，\LPCount{} 确切地知道后面还有 30 位类型 2 顾客，于是按流体模型为他们预留类型 2 对商品 1 的期望需求 12 件。然而，预留量的选择实际上是一个报童问题。类型 2 对商品 1 的需求为 $D_2\sim\mathrm{Bin}(30,0.4)$。多留一件而最终无人购买，损失的是本可卖给类型 1 顾客的净收益 9；少留一件，只是这件商品卖给了类型 1 而非类型 2 顾客，损失为 $10-9=1$。因此，最优预留量是 $D_2$ 的 $1/(1+9)=10\%$ 分位数，即 \NewsQuantile{} 件。按均值预留 12 件时，期望剩余 \NewsLeft{} 件，期望损失为 \NewsCostMean；按最优预留量，期望损失只有 \NewsCostOpt。相应地，\LPCount{} 的商品 1 期末期望库存为 \BlockOTTEconeCount，而 \SeqDP{} 为 \BlockOTTEconeSeq。\LPDual{} 在第 $t$ 期对后续类型 2 人数的预测为 $0.3(100-t)$，低于实际的 30 人，预留反而较少，收入更接近最优。顺序 $1\to3\to2$ 下的结果相同（\LPCount{} 为 \BlockOTWCount，\SeqDP{} 为 \BlockOTWSeq）。可见，流体模型的不足不只在于预测是否准确：它按期望需求预留库存，忽略了多留与少留之间的代价不对称。
+
+在五组给定数据上，\LPCount{} 的平均期望收入为 \ERCount，略低于 \LPDual{} 的 \ERDual。到达顺序接近随机时，按到达率预测已经足够准确；剩余人数信息的价值主要体现在顾客构成随时间明显变化、按到达率预测会导致多留的场景。
+
+\subsection{库存水平与推荐位数}\label{sec:sens}
+把三种商品的库存同比例缩放为 $\lfloor\theta C\rceil$（四舍五入），在五组数据上精确评价各策略，结果见图\ref{fig:theta}，完整数值见附录表\ref{tab:theta}。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/theta.pdf}
-\caption{库存系数 $\theta$ 对五份数据平均结果的影响。左为库存感知策略与 \SeqDP{} 的收入差，中为算法 1 与 \SeqDP{} 的收入差，右为算法 1 每条路径的缺货推荐次数}
+\caption{库存系数 $\theta$ 对五组数据平均结果的影响。左为库存感知策略与 \SeqDP{} 的收入差，中为算法 1 与 \SeqDP{} 的收入差，右为算法 1 每条路径的缺货推荐次数}
 \label{fig:theta}
 \end{figure}
 
-库存水平决定了在线决策的难度。$\theta\le0.4$ 时三种商品都严重短缺，每件库存几乎都能售出，除算法 1 外各策略都接近最优；$\theta\ge1.1$ 时库存几乎不构成约束，\Greedy{} 已接近最优。中间区域的库存分配最关键：$\theta=0.7$ 时 \Greedy{} 的策略损失达到 \ThetaSevenLGreedy，\LPDual{} 降至 \ThetaSevenLDual，\IIDDP{} 只有 \ThetaSevenLIID。两种 LP 策略在 $\theta\le0.9$ 时表现接近，课程实例 $\theta=1$ 附近的差别来自第\ref{sec:where}节分析的期末过度预留。$\theta=0.6$--$0.8$ 时，LP 策略与 \IIDDP{} 之间仍有约 1.3--3.3 的差距。损失分解显示，$\theta=0.7$ 时 \LPDual{} 的 \LossThetaSevenDual{} 策略损失中有 \SellThetaSevenDual{} 是类型 1 多卖。此时开始的对偶价格为 $\beta=(9,5,0)$，类型 1 顾客对三种商品的评分都是 $0.6$，三者并列，按即时收益推荐了商品 1、2。该配置下，动态规划为后续类型 2 顾客保留商品 1 的库存。推迟向当前类型 1 顾客出售商品 1 后，后续类型 1 顾客仍可能买走这件商品。
+库存水平决定了在线决策的难度。$\theta\le0.4$ 时三种商品都严重短缺，几乎每件库存都能售出，除算法 1 外各策略都接近最优；$\theta\ge1.1$ 时库存几乎不构成约束，贪心算法已接近最优。库存分配在中间区域最为关键：$\theta=0.7$ 时贪心算法的策略损失达到 \ThetaSevenLGreedy，\LPDual{} 降至 \ThetaSevenLDual，\IIDDP{} 只有 \ThetaSevenLIID。$\theta\le0.9$ 时两种线性规划策略的表现接近，测试实例 $\theta=1$ 附近的差别来自第\ref{sec:where}节分析的期末过度预留。
 
-算法 1 的缺货推荐次数随库存收紧而增加，收入损失则在中度紧张时最大。$\theta$ 从 0.7 降至 0.3 时，每条路径的平均缺货推荐由 \ThetaSevenW{} 增至 \ThetaThreeW{} 次（共 200 个推荐位），相对 \SeqDP{} 的平均收入损失却由 \ThetaSevenLAlg{} 降至 \ThetaThreeLAlg。当各品库存极少时，算法 1 也几乎售完全部商品，售罄后占用的推荐位很少再有机会产生收入。在中度紧张时，平台仍有其他有货商品可展示，忽略库存造成的收入损失更大。
+$\theta=0.6$--$0.8$ 时，线性规划策略与 \IIDDP{} 之间仍有约 1.3--3.3 的差距，这与第\ref{sec:parametric}节的对偶结构有关。以 $\theta=0.7$ 为例，期初的对偶价格为 $\beta=(9,5,0)$，落在表\ref{tab:breakpoints}的第三段，类型 1 顾客对三种商品的评分都是 $0.6$。三者并列时，策略按即时收益推荐商品 1、2。\LPDual{} 在该库存水平下的策略损失为 \LossThetaSevenDual，其中 \SellThetaSevenDual{} 来自向类型 1 顾客多卖商品 1；动态规划则会为后续的类型 2 顾客保留商品 1。
 
-\begin{proposition}\label{prop:kn}
-当 $K\ge n$ 时，每期推荐全部有货且 $p_{ij}>0$ 的商品在每条样本路径上都达到最大收入
-\begin{equation}
-R^{*}=\sum_{j=1}^{n}r_j\min\Bigl\{C_j,\ \sum_{t=1}^{T}\ind\{J_t=j\}\Bigr\}.
-\end{equation}
-\end{proposition}
-\begin{proof}
-任何策略售出的商品 $j$ 都不超过初始库存，也不超过首选为 $j$ 的顾客人数。推荐全部有货商品时，商品 $j$ 售罄之前每位首选 $j$ 的顾客都会购买，因此销量恰好等于两者中的较小值。
-\end{proof}
+算法 1 的缺货推荐随库存收紧而增加，收入损失却在中度紧张时最大。$\theta$ 从 0.7 降至 0.3 时，每条路径的平均缺货推荐由 \ThetaSevenW{} 次增至 \ThetaThreeW{} 次（共 200 个推荐位），相对 \SeqDP{} 的平均收入损失却由 \ThetaSevenLAlg{} 降至 \ThetaThreeLAlg。原因在于，库存极少时算法 1 也能售出几乎全部商品，售罄后被占用的推荐位本来也很难再产生收入；库存中度紧张时，这些推荐位本可以展示其他有货商品，忽略库存的代价因而最大。
 
 \input{tables/K}
 
-表\ref{tab:K}比较了不同推荐位数。$K=3=n$ 时，库存感知策略展示全部有货且购买概率为正的商品。算法 1 固定展示全部三种商品。有货商品在各策略下获得相同的成交机会，期望收入均为 \KERthreeDual，与命题\ref{prop:kn}一致。$K=1$ 时策略之间差异最大：\Greedy{} 为 \KERoneGreedy，\LPDual{} 为 \KERoneDual，\LPFD{} 为 \KERoneFD，\IIDDP{} 达到 \SeqDP{} 的 \KVone。损失几乎全部来自同一类决策：类型 2 顾客对商品 1、2 的即时收益相同（$v_{21}=v_{22}=4$），只有一个推荐位时应当推荐库存充裕的商品 2，把商品 1 留给偏好它的类型 1 顾客。$K=1$ 时类型 1 顾客只看到商品 1，对它的流体需求为 $0.3\tau$。商品 2 库存充足时，若 $c_1>0.3\tau$，商品 1 的对偶价格为零，类型 2 顾客的两件商品均得 4 分，按编号推荐商品 1。$c_1$ 降到 $0.3\tau$ 以下时，商品 1 的对偶价格变为正数，推荐转向商品 2。结果是 \LPDual{} 把商品 1 的库存维持在类型 1 期望需求附近，类型 1 的随机需求超过它时，部分类型 1 顾客买不到商品 1。两件商品的即时收益相同且商品 2 有货时，向类型 2 顾客展示商品 2，可以为类型 1 顾客保留商品 1。\LPFD{} 的有限差分在库存接近流体需求时先变为正数，较早转向商品 2，损失较小（\LossKoneFD{}，\LPDual{} 为 \LossKoneDual）。
+表\ref{tab:K}比较了不同的推荐位数。$K=3=n$ 时，各库存感知策略展示全部有货且购买概率为正的商品，算法 1 则固定展示全部三种商品，期望收入均为 \KERthreeDual。这一结果并非巧合：当 $K\ge n$ 时，任何策略售出的商品 $j$ 既不超过其库存，也不超过首选 $j$ 的顾客人数，而展示全部有货商品恰好在每条样本路径上达到两者中的较小值，因此是逐路径最优的。
+
+$K=1$ 时策略之间的差异最大：贪心算法为 \KERoneGreedy，\LPDual{} 为 \KERoneDual，\LPFD{} 为 \KERoneFD，\IIDDP{} 达到 \SeqDP{} 的 \KVone。损失几乎全部来自同一类决策。类型 2 顾客对商品 1、2 的即时收益相同（$v_{21}=v_{22}=4$），只有一个推荐位时，应当向他们推荐库存充裕的商品 2，把商品 1 留给偏好它的类型 1 顾客。$K=1$ 时类型 1 顾客只看到商品 1，对商品 1 的流体需求为 $0.5\times0.6\,\tau=0.3\tau$。在 \LPDual{} 下，只要 $c_1$ 高于 $0.3\tau$，商品 1 的对偶价格就为零，类型 2 顾客的两件商品评分相同，按编号得到商品 1；只有当 $c_1$ 降到 $0.3\tau$ 以下、对偶价格变为正数时，推荐才转向商品 2。结果是 \LPDual{} 把商品 1 的库存维持在类型 1 的期望需求附近，类型 1 的随机需求一旦超过它，部分类型 1 顾客便买不到商品 1。\LPFD{} 的有限差分在库存接近流体需求时就已变为正数，较早转向商品 2，损失较小（\LossKoneFD，\LPDual{} 为 \LossKoneDual）。
 
 \subsection{规模扩展与计算时间}\label{sec:scale}
-\textbf{课程实例上的计算时间。} 主实验中，每种策略各执行 100 万次决策。借助按 $(\tau,c^{\tau})$ 的缓存，\LPDual{} 共求解 \SolvesDual{} 个线性规划，\LPFD{} 求解 \SolvesFD{} 个。在推荐集合缓存未命中的决策中，\LPDual{} 的决策时间中位数为 \TimeDualMedian{} 毫秒，95\% 分位数为 \TimeDualP{} 毫秒；\LPFD{} 分别为 \TimeFDMedian{} 毫秒和 \TimeFDP{} 毫秒。
+\paragraph{测试实例上的计算时间} 主实验中每种策略各执行 100 万次决策。借助按 $(\tau,c^{\tau})$ 的缓存，\LPDual{} 共求解 \SolvesDual{} 个线性规划，\LPFD{} 求解 \SolvesFD{} 个。在需要实际求解的决策中，\LPDual{} 决策时间的中位数为 \TimeDualMedian{} 毫秒，95\% 分位数为 \TimeDualP{} 毫秒；\LPFD{} 分别为 \TimeFDMedian{} 毫秒和 \TimeFDP{} 毫秒。
 
-\textbf{销售期放大。} 把销售期放大为 $T$，库存同比例放大为 $\lfloor TC/100\rceil$。每个 $T$ 将人数 $T\lambda$ 取整并保持总数为 $T$，生成 10 条随机排列。表\ref{tab:scaling}按序列计算置信区间，将每条序列上多次购买重复的平均结果视为一个观测。\LPDual{} 的平均遗憾估计介于 \ScaleGDualMin{} 与 \ScaleGDualMax{} 之间，$T=\ScaleTmax$ 时的区间半宽为 \ScaleDualHwMax。各个 $T$ 上的实测收入与流体上界之比从约 95\% 升至 \ScaleRatioMax\%。对 \Greedy{}，流体近似还可求出一个显式基准。商品 1 以 $0.5\times0.6+0.3\times0.4=0.42$ 的速率消耗，在 $t^{*}=0.4T/0.42$ 时售罄，此前每期期望收入为 7.24。此后类型 1 改看 $\{2,3\}$，类型 2 只剩商品 2 可买，每期期望收入降为 3.34。商品 2、3 的消耗分别不超过 $0.29T$ 与 $0.13T$，在该流体路径上仍有剩余。因此
+\paragraph{销售期放大} 把销售期放大为 $T$，库存同比例放大为 $\lfloor TC/100\rceil$，每个 $T$ 生成 10 条人数固定的随机排列，结果见附录表\ref{tab:scaling}。随着 $T$ 增大，\LPDual{} 的收入与流体上界之比从约 95\% 升至 \ScaleRatioMax\%，平均遗憾的估计介于 \ScaleGDualMin{} 与 \ScaleGDualMax{} 之间，没有随 $T$ 增长的趋势。贪心算法则不同，它的流体路径与流体最优解之间存在一个随 $T$ 线性增长的差额。在流体近似下，商品 1 以每期 $0.5\times0.6+0.3\times0.4=0.42$ 的速率消耗，在 $t^{*}=0.4T/0.42$ 时售罄，此前每期的期望收入为 7.24；此后类型 1 改看 $\{2,3\}$，类型 2 只剩商品 2 可买，每期期望收入降为 3.34。商品 2、3 在该路径上的消耗分别不超过 $0.29T$ 与 $0.13T$，仍有剩余。因此
 \begin{equation}
-F-R^{\Greedy}_{\mathrm{fluid}}=7.06\,T-\bigl[7.24\,t^{*}+3.34\,(T-t^{*})\bigr]\approx0.0057\,T,
+F-R^{\Greedy}_{\mathrm{fluid}}=7.06\,T-\bigl[7.24\,t^{*}+3.34\,(T-t^{*})\bigr]\approx0.0057\,T .
 \label{eq:greedyfluid}
 \end{equation}
-这一线性项对应 \Greedy{} 流体路径与流体最优解之间的差额。对随机系统，采用公共随机数的配对实验显示：$T\le100$ 时两种策略的平均收入差不超过 \ScaleGapSmall；在观察的较大规模上差距扩大，$T=\ScaleTmax$ 时为 $\ScaleGreedyGapMax\pm\ScaleGreedyGapMaxHw$，与式\eqref{eq:greedyfluid}给出的 \ScaleGreedyFluid{} 处在同一量级。
+采用公共随机数的配对实验印证了这一点：$T\le100$ 时两种策略的平均收入差不超过 \ScaleGapSmall；$T=\ScaleTmax$ 时差距扩大到 $\ScaleGreedyGapMax\pm\ScaleGreedyGapMaxHw$，与式\eqref{eq:greedyfluid}给出的 \ScaleGreedyFluid{} 处于同一量级。
 
-\input{tables/scaling}
+\paragraph{较大的随机实例} 为检验策略在一般实例上的可行性与计算时间，本文按 Dirichlet 分布生成到达率与购买概率，价格取 4--20 之间的整数，库存取算法 1 期望需求的 $\rho$ 倍（$\rho\in\{0.6,0.9\}$），在 5 种维度组合上各生成 8 个实例。全部 \LargeInstances{} 个实例中，三种库存感知策略都没有推荐过缺货商品；算法 1 每条路径平均出现数十到数百次缺货推荐，收入只有离线上界的 \LargeAlgOneMin\%--\LargeAlgOneMax\%。各配置下 \LPDual{} 相对贪心算法的平均配对收入差介于流体上界的 \LargePairMin\% 与 \LargePairMax\% 之间，\LargeGroups{} 种配置中有 \LargeIntervalsCoverZero{} 种的 95\% 置信区间包含零，即在这些随机实例上二者的收入差别并不显著。最大配置 $(20,30,300,4)$ 的线性规划含 \LargeVars{} 个变量、\LargeRows{} 条约束，\LPDual{} 单期决策耗时的中位数和 95\% 分位数平均为 \LargeTimeMedian{} 和 \LargeTimeP{} 毫秒；\LPFD{} 每期至多求解 31 个线性规划，耗时的中位数为 \LargeTimeFD{} 毫秒。
 
-\textbf{较大的随机实例。} 按 Dirichlet 分布生成购买概率和到达率，价格取 4--20 的整数，库存取算法 1 期望需求的 $\rho$ 倍，$\rho\in\{0.6,0.9\}$。附录表\ref{tab:large}按配置列出完整结果。
-\begin{itemize}
-\item \textbf{可行性。} 在全部 \LargeInstances{} 个实例、5 种维度组合上，三种库存感知策略都没有推荐缺货商品；算法 1 每条路径平均出现数十到数百次缺货推荐，收入只有离线上界的 \LargeAlgOneMin\%--\LargeAlgOneMax\%，\Greedy{} 在各配置内的平均收入与各自离线上界之比最低为 \LargeGreedyMin\%。
-\item \textbf{计算时间。} 最大配置有 \LargeVars{} 个变量、\LargeRows{} 条约束。逐实例计算决策耗时的中位数和 95\% 分位数，再对这组实例取均值，\LPDual{} 分别为 \LargeTimeMedian{} 和 \LargeTimeP{} 毫秒。\LPFD{} 每期至多求解 31 个线性规划，实例中位数的均值为 \LargeTimeFD{} 毫秒。
-\item \textbf{收入。} 每个实例先计算 \LPDual{} 相对 \Greedy{} 的平均配对收入差，再除以本实例的流体上界。按配置对 8 个独立实例等权平均，配对收入差占流体上界的平均比例介于 \LargePairMin\% 与 \LargePairMax\% 之间。以实例为单位计算 95\% 的 $t$ 区间，\LargeGroups{} 种配置中有 \LargeIntervalsCoverZero{} 种的区间包含零。
-\end{itemize}
-
-\textbf{三组更大规模的测试。} 按相同的生成方法追加三组维度，每组在 $\rho=0.6$ 和 $0.9$ 下各生成一条到达序列，每条重复模拟购买 24 次。最大配置为 $(m,n,T,K)=(40,48,1000,10)$，单期流体 LP 含 1,920 个变量。六个实例共包含 96,000 次主策略决策，缺货推荐为零，\LPDual{} 的平均收入为各自离线上界的 91.9\%--99.8\%。在最大配置的两个实例中，单期决策耗时的 95\% 分位数分别为 7.01 和 10.98 毫秒。附录表\ref{tab:stress}列出了每个实例的收入和耗时。
+在此基础上，本文按同样的方法追加了三组更大的实例，最大为 $(m,n,T,K)=(40,48,1000,10)$，单期线性规划含 1920 个变量。六个实例共 96,000 次主策略决策均未推荐缺货商品，\LPDual{} 的平均收入为各自离线上界的 91.9\%--99.8\%；在最大配置的两个实例上，单期决策耗时的 95\% 分位数分别为 7.01 和 10.98 毫秒。完整结果见附录表\ref{tab:large}与表\ref{tab:stress}。
