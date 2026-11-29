@@ -44,6 +44,8 @@ def main():
     parser.add_argument('--reps', type=int, default=1, help='number of purchase replications')
     parser.add_argument('--output', type=Path, default=Path('policy_trace.csv'), help='trace of the first replication')
     args = parser.parse_args()
+    if args.reps < 1:
+        parser.error('--reps must be at least 1')
     ins = Instance.from_json(args.instance) if args.instance else default_instance()
     arrivals = read_arrivals(args.csv, ins.m)
     policy = POLICIES[args.policy](ins)

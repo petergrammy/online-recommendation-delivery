@@ -1,8 +1,8 @@
 \section{程序结构与运行}\label{app:code}
-全部代码位于 \texttt{code} 目录。原实验使用 Python 3.11，修订时在 Python 3.12 和 Gurobi 13.0.3 环境复核；依赖见 \texttt{requirements.txt}。在线算法求解连续线性规划，最大规模的扩展实验含 600 个变量。第\ref{sec:q2}节另以两个离线整数模型作对照。
+全部代码位于 \texttt{code} 目录。原实验使用 Python 3.11，修订时在 Python 3.12 和 Gurobi 13.0.3 环境复核；依赖见 \texttt{requirements.txt}。在线算法求解连续线性规划，最大规模的扩展实验含 1,920 个变量。第\ref{sec:q2}节另以两个离线整数模型作对照。
 \begin{itemize}
 \item \texttt{recommendation.py}：实例定义 \texttt{Instance}、可复用的流体线性规划 \texttt{FluidLP}、四种在线策略（\texttt{FixedTopK} 即算法 1、\texttt{Greedy}、\texttt{LPLookahead}、\texttt{LPDual}）、公共随机数模拟器 \texttt{simulate}、动态规划 \texttt{dp\_benchmark}，以及精确评价所需的 \texttt{exact\_forward} 与 \texttt{LPTables}。
-\item \texttt{run\_policy.py}：对任意到达序列 CSV（列 \texttt{t}, \texttt{i\_t}）运行指定策略，输出逐期推荐、购买、库存轨迹，以及总收入、剩余库存、hindsight 与遗憾；可通过 JSON 文件指定任意 $m,n,T,K$ 的实例。
+\item \texttt{run\_policy.py}：对任意到达序列 CSV（列 \texttt{t}, \texttt{i\_t}）运行指定策略，输出逐期推荐、购买、库存轨迹，以及总收入、剩余库存、离线基准与遗憾；可通过 JSON 文件指定任意 $m,n,T,K$ 的实例。
 \item \texttt{experiments.py}：第\ref{sec:q1}节、第\ref{sec:q2}节与第\ref{sec:exp}节的全部实验，随机种子固定。
 \item \texttt{make\_assets.py}：读取 \texttt{results} 目录中的结果，生成论文的表格、图形与数值宏。
 \item \texttt{tests.py}：自动化测试。
@@ -13,7 +13,8 @@ python run_policy.py "../online recommendation/data/arrivals_dataset_1.csv"
 python run_policy.py my_arrivals.csv --reps 1000
 python run_policy.py my_arrivals.csv --policy LP-FD --instance instance.json
 python tests.py
-python experiments.py all
+python experiments.py all --workers 4
+python experiments.py stress --workers 3
 python make_assets.py
 \end{verbatim}
 在线服务中，平台创建一次策略对象，每期调用 \texttt{recommend(i, c, H)} 得到推荐集合，其中 \texttt{i} 为顾客类型（从 0 开始编号），\texttt{c} 为当前库存，\texttt{H} 为含本期在内的剩余期数；观察到购买结果后由平台更新库存。

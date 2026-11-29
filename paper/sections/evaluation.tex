@@ -7,7 +7,7 @@
 V_t(c)=V_{t+1}(c)+\max_{\substack{S\subseteq A(c)\\|S|\le K}}\ \sum_{j\in S}p_{i_tj}\bigl[r_j+V_{t+1}(c-e_j)-V_{t+1}(c)\bigr].
 \label{eq:seqdp}
 \end{equation}
-记 $V^{\seq}=V_1(C)$。\SeqDP{} 预先知道全部顾客类型，购买结果仍然随机，它给出了任何在线策略在该序列上所能达到的期望收入上限，满足 $\E[R_T(\pi)\mid i_{1:T}]\le V^{\seq}\le F(N,C)$。\SeqDP{} 使用了未来信息，只作为诊断基准。
+记 $V^{\seq}=V_1(C)$。\SeqDP{} 预先知道全部顾客类型，购买结果仍然随机，它给出了任何在线策略在该序列上所能达到的期望收入上限，满足 $\E[R_T(\pi)\mid i_{1:T}]\le V^{\seq}\le F(N,C)$。\SeqDP{} 通过给定类型序列计算预知顺序时的可达期望收入。
 
 \textbf{独立同分布到达下的动态规划（\IIDDP）。} 若后续顾客类型按 $\lambda$ 独立到达，以 $W_h(c)$ 表示剩余 $h$ 期、尚未观察下一位顾客时的最优价值，$W_0(c)=0$，
 \begin{equation}
@@ -22,7 +22,7 @@ W_h(c)=\sum_{i=1}^{m}\lambda_i\Bigl[W_{h-1}(c)+\max_{\substack{S\subseteq A(c)\\
 D_{t+1}(c)=D_t(c)\Bigl(1-\sum_{j\in S_t(c)\cap A(c)}p_{i_tj}\Bigr)+\sum_{j=1}^{n}D_t(c+e_j)\,p_{i_tj}\,\ind\bigl\{j\in S_t(c+e_j)\bigr\}.
 \label{eq:forward}
 \end{equation}
-式中 $S_t(c)\cap A(c)$ 剔除了缺货商品，可以同时处理会推荐缺货商品的算法 1。收入由期末库存唯一决定：
+递推中，来自格点 $\mathcal L$ 之外的状态的转移项取零。成交概率由推荐集合与有货商品集合的交集确定。收入由期末库存唯一决定：
 \begin{equation}
 R_T=\sum_{j=1}^{n}r_j\bigl(C_j-c_{T+1,j}\bigr),
 \label{eq:revenue}
@@ -37,7 +37,11 @@ R_T=\sum_{j=1}^{n}r_j\bigl(C_j-c_{T+1,j}\bigr),
 G_s(\pi)=F_s-\E[R_T(\pi)\mid s]=\underbrace{F_s-V_s^{\seq}}_{\text{流体松弛间隙}}+\underbrace{V_s^{\seq}-\E[R_T(\pi)\mid s]}_{\text{策略损失}}.
 \label{eq:gap}
 \end{equation}
-记 $L_s(\pi)=V_s^{\seq}-\E[R_T(\pi)\mid s]\ge0$ 为策略损失。流体松弛间隙与策略无关：流体模型用期望销量代替随机销量，库存约束只在期望意义下成立；随机需求低于库存时余量无法转移给其他时段，高于库存时多余需求流失，由 Jensen 不等式 $\E\min\{D,C\}\le\min\{\E D,C\}$，随机系统的可达收入低于流体值。策略损失衡量在线策略与预知顾客类型的最优策略之间的差距，其中包含不知道未来到达顺序的代价。任何在线策略都无法消除流体松弛间隙，比较策略时应关注 $L_s(\pi)$。
+记 $L_s(\pi)=V_s^{\seq}-\E[R_T(\pi)\mid s]$ 为策略损失，它度量该策略与预知类型序列的最优策略之间的收入差。流体松弛间隙 $F_s-V_s^{\seq}$ 由同一条序列的两个基准决定。对单件商品，固定展示计划下的随机需求 $D$ 与库存 $C$ 给出
+\[
+\E\min\{D,C\}\le\min\{\E D,C\}.
+\]
+这个不等式说明了需求波动造成的库存利用率损失：需求低于库存时留下余量，需求超出库存时形成流失销量。多商品系统的流体松弛间隙由式\eqref{eq:gap}直接计算。
 
 \subsection{蒙特卡洛统计量}\label{sec:mc}
 对序列 $s$ 的第 $b$ 次重复，各策略共享同一组潜在首选 $J_{1:T}^{(s,b)}$。记策略 $\pi$ 的收入为 $R^{\pi}_{sb}$，$b=1,\ldots,B$，定义

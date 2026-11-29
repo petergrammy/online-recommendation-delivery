@@ -47,6 +47,8 @@ python run_policy.py my_arrivals.csv --instance instance.json      # 其他实�
 
 ```bash
 python experiments.py all     # 16 核约 1 小时；也可单独运行 exact / simulate / count / loss / ...
+python experiments.py exact --workers 4
+python experiments.py stress --workers 3
 python make_assets.py
 cd ../paper
 mkdir -p build
