@@ -36,7 +36,6 @@ RES = ROOT / 'results'
 CACHE = Path(tempfile.gettempdir()) / 'online_recommendation_cache'
 SEED = 20261107
 WORKERS = max(1, min(14, (os.cpu_count() or 4) - 2))
-EXACT_WORKERS = min(WORKERS, 8)   # each exact worker holds the offer tables in memory
 POLICIES = ['Alg1', 'Greedy', 'LP-FD', 'LP-Dual', 'IID-DP']
 
 
@@ -151,12 +150,15 @@ def _evaluate_sequence(task):
     return row, extra
 
 
-def exact_suite(ins, T, sequences, tag=None, details=False, workers=EXACT_WORKERS):
+def exact_suite(ins, T, sequences, tag=None, details=False, workers=None):
     """Evaluate every sequence exactly; returns DataFrame (+ path details if requested)."""
     path, seconds = _cache_tables(ins, T, tag)
     tasks = [(name, np.asarray(seq, dtype=int), details) for name, seq in sequences.items()]
     rows, extras = [], {}
     ctx = mp.get_context('spawn')
+    # Each worker keeps a copy of the offer tables in memory.
+    if workers is None:
+        workers = min(WORKERS, 8)
     with ctx.Pool(min(workers, len(tasks)), initializer=_init_worker, initargs=(ins.to_dict(), T, str(path))) as pool:
         for row, extra in pool.imap(_evaluate_sequence, tasks, chunksize=1):
             rows.append(row)
@@ -658,7 +660,7 @@ def random_instance(m, n, K, T, rho, rng):
 
 
 def _large_worker(task):
-    (m, n, T, K), k, rho, reps, seed = task
+    (m, n, T, K), k, rho, reps, seed, policy_names = task
     rng = np.random.default_rng([seed, m, n, T, K, k, int(100 * rho)])
     ins = random_instance(m, n, K, T, rho, rng)
     seq = rng.choice(m, size=T, p=ins.arrival_rates)
@@ -667,7 +669,7 @@ def _large_worker(task):
     out = {'m': m, 'n': n, 'T': T, 'K': K, 'rho': rho, 'k': k, 'F': F, 'reps': reps,
            'capacity_total': int(ins.capacities.sum())}
     revenue = {}
-    for name in ['Alg1', 'Greedy', 'LP-FD', 'LP-Dual']:
+    for name in policy_names:
         p = make_policy(name, ins)
         delays = []
         if name.startswith('LP'):
@@ -698,6 +700,8 @@ def _large_worker(task):
             out[f'decisions_{name}'] = len(delays)
             p.close()
     for a, b in [('LP-Dual', 'Greedy'), ('LP-FD', 'Greedy'), ('Greedy', 'Alg1')]:
+        if a not in revenue or b not in revenue:
+            continue
         d = revenue[a] - revenue[b]          # common random numbers -> paired differences
         out[f'diff_{a}_{b}'] = d.mean()
         out[f'diffsd_{a}_{b}'] = d.std(ddof=1)
@@ -710,7 +714,8 @@ def run_large(reps=60, per_config=8):
     for cfg in configs:
         for rho in [0.6, 0.9]:
             for k in range(per_config):
-                tasks.append((cfg, k, rho, reps if cfg[0] < 20 else reps // 2, SEED + 11))
+                tasks.append((cfg, k, rho, reps if cfg[0] < 20 else reps // 2, SEED + 11,
+                              ('Alg1', 'Greedy', 'LP-FD', 'LP-Dual')))
     rows = []
     with mp.get_context('spawn').Pool(WORKERS) as pool:
         for row in pool.imap_unordered(_large_worker, tasks):
@@ -718,6 +723,22 @@ def run_large(reps=60, per_config=8):
             print(f"  {row['m']},{row['n']},{row['T']},{row['K']} rho={row['rho']} k={row['k']}: "
                   f"LP-FD/F={row['mean_LP-FD'] / row['F']:.4f} Greedy/F={row['mean_Greedy'] / row['F']:.4f}", flush=True)
     save(pd.DataFrame(rows).sort_values(['m', 'rho', 'k']), 'large_instances.csv')
+
+
+def run_stress():
+    """Test the main online policy near the size limit of a restricted LP license."""
+    configurations = ((24, 40, 400, 5), (30, 50, 600, 8), (40, 48, 1000, 10))
+    tasks = [(configuration, 0, rho, 24, SEED + 23, ('Greedy', 'LP-Dual'))
+             for configuration in configurations for rho in (0.6, 0.9)]
+    rows = []
+    with mp.get_context('spawn').Pool(min(WORKERS, len(tasks))) as pool:
+        for row in pool.imap(_large_worker, tasks):
+            rows.append(row)
+            print(f"  {(row['m'], row['n'], row['T'], row['K'])}, rho={row['rho']}: "
+                  f"LP-Dual/F={row['mean_LP-Dual'] / row['F']:.4f}, "
+                  f"Greedy/F={row['mean_Greedy'] / row['F']:.4f}, "
+                  f"out-of-stock={row['oos_LP-Dual']:.1f}", flush=True)
+    save(pd.DataFrame(rows), 'stress_instances.csv')
 
 
 def run_verify(reps=300):
@@ -763,31 +784,43 @@ def run_verify(reps=300):
     print(json.dumps(out), flush=True)
 
 
-def write_environment():
+def write_environment(filename='environment.json'):
     env = {'python': platform.python_version(), 'platform': platform.platform(), 'gurobi': '.'.join(map(str, gp.gurobi.version())),
            'numpy': np.__version__, 'pandas': pd.__version__, 'workers': WORKERS, 'seed': SEED}
-    (RES / 'environment.json').write_text(json.dumps(env, indent=2), encoding='utf-8')
+    (RES / filename).write_text(json.dumps(env, indent=2), encoding='utf-8')
 
 
 def main():
+    global WORKERS
     parser = argparse.ArgumentParser()
     parser.add_argument('tasks', nargs='+', choices=['all', 'exact', 'count', 'loss', 'simulate', 'verify', 'q1',
-                                                     'offline', 'policy-map', 'sensitivity', 'scaling', 'large'])
+                                                     'offline', 'policy-map', 'sensitivity', 'scaling', 'large', 'stress'])
     parser.add_argument('--reps', type=int, default=2000)
     parser.add_argument('--random', type=int, default=500)
+    parser.add_argument('--workers', type=int, default=WORKERS, help='worker processes for parallel experiments')
     args = parser.parse_args()
-    RES.mkdir(parents=True, exist_ok=True)
+    if args.workers < 1:
+        parser.error('--workers must be at least 1')
+    WORKERS = args.workers
     order = ['exact', 'count', 'loss', 'simulate', 'verify', 'q1', 'offline', 'policy-map', 'sensitivity', 'scaling',
              'large']
     tasks = order if 'all' in args.tasks else args.tasks
-    write_environment()
+    if 'exact' in tasks and args.random < 1:
+        parser.error('--random must be at least 1')
+    if 'simulate' in tasks and args.reps < 2:
+        parser.error('--reps must be at least 2 for simulation statistics')
+    RES.mkdir(parents=True, exist_ok=True)
+    if any(task != 'stress' for task in tasks):
+        write_environment()
+    if 'stress' in tasks:
+        write_environment('stress_environment.json')
     for task in tasks:
         start = perf_counter()
         print(f'[{task}]', flush=True)
         {'exact': lambda: run_exact(args.random), 'count': run_count, 'loss': run_loss, 'verify': run_verify,
          'simulate': lambda: run_simulation(args.reps), 'q1': run_q1,
          'offline': run_offline, 'policy-map': run_policy_map, 'sensitivity': run_sensitivity,
-         'scaling': run_scaling, 'large': run_large}[task]()
+         'scaling': run_scaling, 'large': run_large, 'stress': run_stress}[task]()
         print(f'[{task}] done in {perf_counter() - start:.1f}s', flush=True)
 
 

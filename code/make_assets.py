@@ -195,8 +195,8 @@ def q2():
         sales = json.loads(r.sales)
         rows.append([names[key], int(r.variables), int(r.constraints), f'{sub.value.mean():.1f}',
                      '$(' + ',\\ '.join(f'{v:.2f}' for v in sales) + ')$'])
-    note = '顾客级模型在五份数据上的最优值与期望销量都相同，变量数与约束数按 $T=100$ 计算；流体线性规划的约束数不含变量上界。'
-    write('offline', table('课程实例上三种离线模型的规模、最优值与期望销量', 'tab:offline',
+    note = '顾客级模型在五组数据上的最优值与期望销量都相同，变量数与约束数按 $T=100$ 计算；流体线性规划的约束数不含变量上界。'
+    write('offline', table('测试实例上三种离线模型的规模、最优值与期望销量', 'tab:offline',
                            ['模型', '变量数', '约束数', '最优值', '期望销量'], rows, 'lrrrl', note=note))
     plot_inventory_curve(pd.read_csv(RES / 'lp_parametric.csv'))
 
@@ -341,15 +341,15 @@ def main_results():
     num('FirstMeanRegret', sample_gap.mean(), '{:.1f}')
     num('FirstMaxRegret', sample_gap.max(), '{:.0f}')
     num('FirstOosSlots', first.oos_slots.sum(), '{:.0f}')
-    rows.extend([r'\midrule', r'\multicolumn{7}{l}{\textit{每份数据的首次购买模拟}} \\'])
+    rows.extend([r'\midrule', r'\multicolumn{7}{l}{\textit{每组数据的单次购买模拟}} \\'])
     rows.append([r'实现收入 $R_T^{(1)}$', *[f'{x:.0f}' for x in first.revenue], f'{first.revenue.mean():.1f}'])
     rows.append([r'实现遗憾 $F_s-R_T^{(1)}$', *[f'{x:.0f}' for x in sample_gap], f'{sample_gap.mean():.1f}'])
     inventory = [f'$({c1},{c2},{c3})$' for c1, c2, c3 in first[['c1', 'c2', 'c3']].itertuples(index=False, name=None)]
     rows.append(['期末库存', *inventory, '--'])
     header = ['指标', *DS, '五组均值']
-    note = (r'五份数据的 $F_s$ 均为 706。期望值和售罄概率由精确递推得到。每份数据的首次模拟均使用预设随机流的首组购买抽样，'
-            r'五条路径共出现 \FirstOosSlots{} 次缺货推荐。期望遗憾的最大值为 \GmaxDual，首次模拟的最大实现遗憾为 \FirstMaxRegret。')
-    write('main', table(r'\LPDual{} 在五份数据上的期望结果与首次模拟', 'tab:main', header, rows,
+    note = (r'五组数据的 $F_s$ 均为 706。期望值和售罄概率由精确递推得到。每组数据的单次模拟均取预设随机流的第一组购买抽样，'
+            r'五条路径共出现 \FirstOosSlots{} 次缺货推荐。期望遗憾的最大值为 \GmaxDual，单次模拟的最大实现遗憾为 \FirstMaxRegret。')
+    write('main', table(r'\LPDual{} 在五组数据上的期望结果与单次购买模拟', 'tab:main', header, rows,
                         'lrrrrrr', note=note, size=r'\small'))
     # ---- table: aggregate over policies
     rows = []
@@ -362,9 +362,9 @@ def main_results():
     header = ['策略', r'$\overline{\E R_T}$', r'$\overline G$', r'$G_{\max}$', r'$\overline G^{\,\mathrm{MC}}$',
               r'$\overline{L}$', r'$\overline W$']
     note = (r'$\overline G$ 与 $G_{\max}$ 按式\eqref{eq:avgmax}由精确期望计算；$\overline G^{\,\mathrm{MC}}=\frac15\sum_s(F_s-\overline R_s)$ '
-            r'为模拟估计；$\overline L$ 为五份数据上策略损失 $L_s$ 的平均；$\overline W$ 为每条路径上缺货推荐的期望次数，定义见式\eqref{eq:waste}。'
-            r'\LPCount{} 使用了总人数 $N$；\SeqDP{} 预知顾客类型序列，只作为基准。')
-    write('aggregate', table('各策略在五份数据上的综合表现', 'tab:aggregate', header, rows, 'lrrrrrr', note=note))
+            r'为模拟估计；$\overline L$ 为五组数据上策略损失 $L_s$ 的平均；$\overline W$ 为每条路径上缺货推荐的期望次数，定义见式\eqref{eq:waste}。'
+            r'\LPCount{} 额外使用了各类型的总人数 $N$；\SeqDP{} 预知顾客类型序列，只作为基准。')
+    write('aggregate', table('各策略在五组数据上的综合表现', 'tab:aggregate', header, rows, 'lrrrrrr', note=note))
     # ---- table: product decomposition
     rows = []
     for p in ['Alg1', 'Greedy', 'LP-FD', 'LP-Dual', 'IID-DP', 'Seq-DP']:
@@ -373,7 +373,7 @@ def main_results():
         rows.append([TEX[p] + '{}'] + [f3(v) for v in ec] + [f3(v) for v in contrib] + [f3(contrib.sum())])
     header = ['策略', r'$\E c_{T+1,1}$', r'$\E c_{T+1,2}$', r'$\E c_{T+1,3}$', r'$\delta_1$', r'$\delta_2$', r'$\delta_3$',
               r'$\overline G=\sum_j\delta_j$']
-    write('product', table(r'按商品分解的期望遗憾（五份数据平均），$\delta_j$ 的定义见式\eqref{eq:productgap}', 'tab:product',
+    write('product', table(r'按商品分解的期望遗憾（五组数据平均），$\delta_j$ 的定义见式\eqref{eq:productgap}', 'tab:product',
                            header, rows, 'l' + 'r' * 7, size=r'\small'))
     ec = np.array([m[f'Ec{j + 1}_LP-Dual'].mean() for j in range(3)])
     contrib = INS.prices * (ec - CBAR)
@@ -465,7 +465,7 @@ def loss_analysis():
     rows = [[TEX[p] + '{}'] + [f3(base[p][k]) for k in ['total', 'sell', 'hold', 'other', 'w1', 'w2', 'w3']] for p in pols]
     header = ['策略', r'$\overline{L}$', r'$\overline L^{\mathrm{sell}}$', r'$\overline L^{\mathrm{hold}}$', r'$\overline L^{\mathrm{oth}}$',
               r'$\overline L_{[1,60]}$', r'$\overline L_{[61,90]}$', r'$\overline L_{[91,100]}$']
-    write('loss', table('策略损失按决策类型与时段的分解（五份数据平均）', 'tab:loss', header, rows, 'l' + 'r' * 7))
+    write('loss', table('策略损失按决策类型与时段的分解（五组数据平均）', 'tab:loss', header, rows, 'l' + 'r' * 7))
     for p in pols:
         k = KEY[p]
         for part, name in [('sell', 'Sell'), ('hold', 'Hold'), ('w2', 'Mid'), ('w3', 'End')]:
@@ -661,7 +661,7 @@ def sensitivity():
         rows.append([f'{theta:.1f}', '$(' + ',\\,'.join(map(str, C)) + ')$', f'{sub.F.mean():.1f}', f3(sub.V_seq.mean())]
                     + [f3(L[p]) for p in pols] + [f'{sub.oos_Alg1.mean():.2f}'])
     header = [r'$\theta$', '$C$', '$F$', r'$\overline{V^{\seq}}$'] + [r'$\overline L^{' + TEX[p] + '}$' for p in pols] + [r'$\overline W^{\AlgOne}$']
-    write('theta', table(r'库存缩放 $C\to\lfloor\theta C\rceil$ 下的策略损失（五份数据平均）', 'tab:theta', header, rows,
+    write('theta', table(r'库存缩放 $C\to\lfloor\theta C\rceil$ 下的策略损失（五组数据平均）', 'tab:theta', header, rows,
                          'cc' + 'r' * 8, size=r'\footnotesize'))
     for theta, key in [(0.3, 'Three'), (0.5, 'Half'), (0.6, 'Six'), (0.7, 'Seven'), (0.8, 'Eight'), (1.0, 'One'), (1.2, 'Twelve')]:
         for p in pols:
@@ -699,7 +699,7 @@ def sensitivity():
         num(f'KV{["", "one", "two", "three"][int(K)]}', sub.V_seq.mean())
         num(f'KF{["", "one", "two", "three"][int(K)]}', sub.F.mean(), '{:.0f}')
     header = ['$K$', '$F$', r'$\overline{V^{\seq}}$'] + [r'$\overline{\E R}^{' + TEX[p] + '}$' for p in pols]
-    write('K', table('推荐位数 $K$ 对期望收入的影响（五份数据平均）', 'tab:K', header, rows, 'c' + 'r' * 7, size=r'\small'))
+    write('K', table('推荐位数 $K$ 对期望收入的影响（五组数据平均）', 'tab:K', header, rows, 'c' + 'r' * 7, size=r'\small'))
 
 
 def group_mean_half_width(observations):

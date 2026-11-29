@@ -1,6 +1,6 @@
 \begin{table}[htbp]
 \centering\small
-\caption{各策略在五份数据上的综合表现}\label{tab:aggregate}
+\caption{各策略在五组数据上的综合表现}\label{tab:aggregate}
 \begin{tabular}{lrrrrrr}
 \toprule
 策略 & $\overline{\E R_T}$ & $\overline G$ & $G_{\max}$ & $\overline G^{\,\mathrm{MC}}$ & $\overline{L}$ & $\overline W$ \\
@@ -14,5 +14,5 @@
 \SeqDP{} & 696.062 & 9.938 & 10.525 & -- & 0.000 & -- \\
 \bottomrule
 \end{tabular}
-\par\vspace{0.35em}{\footnotesize $\overline G$ 与 $G_{\max}$ 按式\eqref{eq:avgmax}由精确期望计算；$\overline G^{\,\mathrm{MC}}=\frac15\sum_s(F_s-\overline R_s)$ 为模拟估计；$\overline L$ 为五份数据上策略损失 $L_s$ 的平均；$\overline W$ 为每条路径上缺货推荐的期望次数，定义见式\eqref{eq:waste}。\LPCount{} 使用了总人数 $N$；\SeqDP{} 预知顾客类型序列，只作为基准。}
+\par\vspace{0.35em}{\footnotesize $\overline G$ 与 $G_{\max}$ 按式\eqref{eq:avgmax}由精确期望计算；$\overline G^{\,\mathrm{MC}}=\frac15\sum_s(F_s-\overline R_s)$ 为模拟估计；$\overline L$ 为五组数据上策略损失 $L_s$ 的平均；$\overline W$ 为每条路径上缺货推荐的期望次数，定义见式\eqref{eq:waste}。\LPCount{} 额外使用了各类型的总人数 $N$；\SeqDP{} 预知顾客类型序列，只作为基准。}
 \end{table}

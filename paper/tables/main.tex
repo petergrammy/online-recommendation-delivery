@@ -1,6 +1,6 @@
 \begin{table}[htbp]
 \centering\small
-\caption{\LPDual{} 在五份数据上的期望结果与首次模拟}\label{tab:main}
+\caption{\LPDual{} 在五组数据上的期望结果与单次购买模拟}\label{tab:main}
 \begin{tabular}{lrrrrrr}
 \toprule
 指标 & D1 & D2 & D3 & D4 & D5 & 五组均值 \\
@@ -17,11 +17,11 @@
 模拟均值 $\overline R_s$ & 696.237 & 697.303 & 695.309 & 695.564 & 695.891 & 696.061 \\
 95\% 区间半宽 $h_s$ & 1.250 & 1.230 & 1.234 & 1.216 & 1.248 & -- \\
 \midrule
-\multicolumn{7}{l}{\textit{每份数据的首次购买模拟}} \\
+\multicolumn{7}{l}{\textit{每组数据的单次购买模拟}} \\
 实现收入 $R_T^{(1)}$ & 678 & 710 & 680 & 660 & 656 & 676.8 \\
 实现遗憾 $F_s-R_T^{(1)}$ & 28 & -4 & 26 & 46 & 50 & 29.2 \\
 期末库存 & $(0,10,12)$ & $(0,3,16)$ & $(5,2,14)$ & $(0,13,11)$ & $(0,12,13)$ & -- \\
 \bottomrule
 \end{tabular}
-\par\vspace{0.35em}{\footnotesize 五份数据的 $F_s$ 均为 706。期望值和售罄概率由精确递推得到。每份数据的首次模拟均使用预设随机流的首组购买抽样，五条路径共出现 \FirstOosSlots{} 次缺货推荐。期望遗憾的最大值为 \GmaxDual，首次模拟的最大实现遗憾为 \FirstMaxRegret。}
+\par\vspace{0.35em}{\footnotesize 五组数据的 $F_s$ 均为 706。期望值和售罄概率由精确递推得到。每组数据的单次模拟均取预设随机流的第一组购买抽样，五条路径共出现 \FirstOosSlots{} 次缺货推荐。期望遗憾的最大值为 \GmaxDual，单次模拟的最大实现遗憾为 \FirstMaxRegret。}
 \end{table}
