@@ -29,7 +29,7 @@
 \end{figure}
 
 \subsection{顾客购买行为}
-题目以 $p_{ij}\in[0,1]$ 表示类型 $i$ 的顾客购买商品 $j$ 的概率，但没有规定推荐列表包含多件商品时顾客如何选择。本文采用潜在首选（latent first choice）模型：类型 $i$ 的顾客到达时带有一个潜在的首选商品 $J_t$，
+题目以 $p_{ij}\in[0,1]$ 表示类型 $i$ 的顾客购买商品 $j$ 的概率，但没有规定推荐列表包含多件商品时顾客如何选择。本文采用潜在首选（latent first choice）模型\cite{tallurichoice}：类型 $i$ 的顾客到达时带有一个潜在的首选商品 $J_t$，
 \begin{equation}
 \Pr(J_t=j\mid i_t=i)=p_{ij},\qquad \Pr(J_t=0\mid i_t=i)=1-\sum_{j=1}^{n}p_{ij},
 \end{equation}
@@ -87,7 +87,7 @@ $v_{ij}=r_jp_{ij}$ & 单次推荐的期望收益 & $R_T,\ G_s$ & 总收入与序
 \end{table}
 
 \subsection{测试实例}\label{sec:instance}
-题目给出的测试实例\cite{assignment}参数为
+题目给出的测试实例参数为
 \begin{equation}
 T=100,\quad m=n=3,\quad K=2,\quad r=(10,8,6),\quad C=(40,35,25),\quad \lambda=(0.5,0.3,0.2),
 \label{eq:instance}

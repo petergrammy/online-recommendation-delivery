@@ -15,38 +15,13 @@ F(N,C)=\max_{y}\quad &\sum_{i=1}^{m}\sum_{j=1}^{n}r_jp_{ij}\,y_{ij}\\
 
 下面的命题说明，流体线性规划的最优值是任何在线策略期望收入的上界，因而可以作为题目的离线基准。
 
-\begin{proposition}\label{prop:upper}
+\begin{proposition}[证明见附录\ref{app:proof-upper}]\label{prop:upper}
 对任意到达序列 $i_{1:T}$ 与任意满足约束\eqref{eq:feasible}的在线策略 $\pi$，
 \begin{equation}
 \E\bigl[R_T(\pi)\mid i_{1:T}\bigr]\le F(N,C).
 \label{eq:upper}
 \end{equation}
 \end{proposition}
-\begin{proof}
-固定到达序列 $s=i_{1:T}$，并记 $N=N^{(s)}$。把策略 $\pi$ 向类型 $i$ 推荐商品 $j$ 的期望次数记为
-\[
-y_{ij}=\E\left[\sum_{t=1}^{T}\ind\{i_t=i,\ j\in S_t\}\,\middle|\,s\right].
-\]
-下面依次验证 $y$ 满足式\eqref{eq:lp}的各组约束，且其目标值恰为策略的期望收入。
-
-先看推荐位约束。类型 $i$ 的顾客共 $N_i$ 位，每位至多看到商品 $j$ 一次，且每期 $|S_t|\le K$，因此
-\[
-0\le y_{ij}\le N_i,\qquad \sum_{j=1}^{n}y_{ij}\le K N_i .
-\]
-
-再看库存约束。第 $t$ 期的推荐集合由此前的历史与当期类型 $i_t$ 决定，而潜在首选 $J_t$ 在给定 $i_t$ 时与历史独立。由约束\eqref{eq:feasible}，被推荐的商品都有货，商品 $j$ 被推荐时的成交概率为 $p_{i_tj}$。把各期的成交概率按顾客类型汇总，得到商品 $j$ 的期望销量
-\[
-\E\left[\sum_{t=1}^{T}\ind\{J'_t=j\}\,\middle|\,s\right]
-=\sum_{t=1}^{T}\E\bigl[p_{i_tj}\ind\{j\in S_t\}\bigm| s\bigr]
-=\sum_{i=1}^{m}p_{ij}y_{ij}.
-\]
-在每条购买路径上，商品 $j$ 的实际销量都不超过 $C_j$，取期望后即得 $\sum_ip_{ij}y_{ij}\le C_j$。
-
-于是 $y$ 是式\eqref{eq:lp}的可行解。策略的期望收入等于各商品期望销量与价格之积的和，即可行解 $y$ 的目标值，故
-\[
-\E[R_T(\pi)\mid s]=\sum_{j=1}^{n}r_j\sum_{i=1}^{m}p_{ij}y_{ij}\le F(N,C).
-\]
-\end{proof}
 
 \subsection{三种离线表达的比较}
 题目原始模型中的 0-1 变量与流体模型中的连续变量，对应三种不同的离线表达。表\ref{tab:offline}比较了它们在测试实例上的规模与最优值：

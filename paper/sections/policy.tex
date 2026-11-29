@@ -19,70 +19,22 @@
 \subsection{机会成本的性质}
 两种机会成本之间存在确定的大小关系。
 
-\begin{proposition}\label{prop:order}
+\begin{proposition}[证明见附录\ref{app:proof-order}]\label{prop:order}
 设 $\tau\ge1$，商品 $j$ 满足 $1\le c_j\le\tau$，$\beta$ 为 $F(\tau\lambda,c)$ 的任一最优对偶解，则
 \begin{equation}
 0\le\beta_j\le\Delta_j\le r_j.
 \label{eq:order}
 \end{equation}
 \end{proposition}
-\begin{proof}
-对偶可行性给出 $\beta_j\ge0$。下面分两步证明其余两个不等式。
-
-先证 $\beta_j\le\Delta_j$。把库存由 $c$ 改为 $c-e_j$，只改变原问题约束的右端项，不改变对偶问题的可行域，因此 $\beta$ 连同其余约束的最优对偶变量仍是新问题的对偶可行解。在这组对偶解处，新问题的对偶目标值恰好比原问题少 $\beta_j$。由弱对偶定理，
-\[
-F(\tau\lambda,c-e_j)\le F(\tau\lambda,c)-\beta_j ,
-\]
-即 $\Delta_j\ge\beta_j$。
-
-再证 $\Delta_j\le r_j$。取库存为 $c$ 时的一个原始最优解 $y$。若商品 $j$ 的期望销量 $\sum_ip_{ij}y_{ij}$ 超过 $c_j-1$，就把各 $y_{ij}$（$i=1,\ldots,m$）按同一比例缩小，使期望销量恰为 $c_j-1$；否则保持 $y$ 不变。缩小只会放松其余约束，所得的解对库存 $c-e_j$ 可行；商品 $j$ 的期望销量至多减少一件，目标值至多减少 $r_j$。于是
-\[
-F(\tau\lambda,c-e_j)\ge F(\tau\lambda,c)-r_j ,
-\]
-即 $\Delta_j\le r_j$。
-\end{proof}
 
 命题\ref{prop:order}要求 $c_j\le\tau$。由于每期至多售出一件，$c_j>\tau$ 时把库存截断为 $\tau$ 不改变流体最优值，此时 $\Delta_j=0$。这一命题有直观的几何解释：固定其他商品的库存，$F$ 是 $c_j$ 的分段线性凹函数，$\beta_j$ 介于 $F$ 在 $c_j$ 处的右导数与左导数之间，$\Delta_j$ 则是区间 $[c_j-1,\,c_j]$ 上的平均斜率。若这一区间跨过断点，有限差分便会计入左侧更陡的斜率，从而高估最后几件库存的价值。三种策略对同一件库存的估值因此满足 $0=\theta^{\Greedy}\le\beta_j\le\Delta_j$：贪心算法最激进，\LPFD{} 最保守，\LPDual{} 居中。由于最终的推荐集合还取决于其他商品的评分与并列规则，这一排序刻画的是策略的倾向，而非逐期的必然结果；第\ref{sec:where}节的损失分解将验证这一倾向。
 
 \subsection{算法}
-算法\ref{alg:dual}给出 \LPDual{} 的完整流程。线性规划\eqref{eq:lp}只在开始时建立一次，此后每期只更新约束右端项与变量上界：需求取 $\tau\lambda$，库存取截断后的 $c^{\tau}_j=\min\{c_j,\tau\}$。求得对偶价格 $\theta$ 后，策略在有货且即时收益为正的商品中计算评分 $s_j=p_{ij}(r_j-\theta_j)$，剔除评分为负的商品，再按评分从高到低选取至多 $K$ 件。最后一期（$\tau=0$）无需为未来保留库存，令 $\theta=0$，策略即退化为贪心算法。
-
-\setcounter{algorithm}{1}% the assignment's Algorithm 1 keeps its number
-\begin{algorithm}[htbp]
-\caption{\LPDual{}：基于线性规划对偶价格的在线 Top-$K$ 推荐}
-\label{alg:dual}
-\begin{algorithmic}[1]
-\Require prices $r$, purchase probabilities $P$, arrival rates $\lambda$, inventory $C$, slots $K$, horizon $T$; customer types $i_1,\ldots,i_T$ revealed one at a time
-\Ensure recommendation sets $S_1,\ldots,S_T$, revenue $R$, final inventory $c$
-\State $c\gets C$, $R\gets 0$
-\State build LP \eqref{eq:lp} once with variables $y_{ij}$ \Comment{later only RHS and bounds change}
-\For{$t=1$ \textbf{to} $T$}
-  \State observe $i\gets i_t$; \ $\tau\gets T-t$ \Comment{customers after the current one}
-  \If{$\tau=0$ or $c=0$}
-    \State $\theta\gets 0$
-  \Else
-    \State $c^{\tau}_j\gets\min\{c_j,\tau\}$ for all $j$
-    \State $\theta\gets\operatorname{CachedDual}(\tau\lambda,c^{\tau})$ \Comment{cold solve and cache on a miss}
-  \EndIf
-  \State $E\gets\{\,j\in A(c):\ p_{ij}r_j>0,\ \ s_j:=p_{ij}(r_j-\theta_j)\ge 0\,\}$
-  \State sort $E$ by $s_j$ (descending), then $p_{ij}r_j$ (descending), then $j$ (ascending)
-  \State $S_t\gets$ first $\min\{K,|E|\}$ products of $E$
-  \State show $S_t$ to the customer and observe the purchase $J'_t\in S_t\cup\{0\}$
-  \If{$J'_t=j\neq0$}
-    \State $c_j\gets c_j-1$, \ $R\gets R+r_j$
-  \EndIf
-\EndFor
-\State \Return $(S_t)_{t=1}^{T}$, $R$, $c$
-\end{algorithmic}
-\end{algorithm}
+\LPDual{} 的完整流程见附录\ref{app:algorithm}中的算法\ref{alg:dual}。线性规划\eqref{eq:lp}只在开始时建立一次，此后每期只更新约束右端项与变量上界：需求取 $\tau\lambda$，库存取截断后的 $c^{\tau}_j=\min\{c_j,\tau\}$。求得对偶价格 $\theta$ 后，策略在有货且即时收益为正的商品中计算评分 $s_j=p_{ij}(r_j-\theta_j)$，剔除评分为负的商品，再按评分从高到低选取至多 $K$ 件。最后一期（$\tau=0$）无需为未来保留库存，令 $\theta=0$，策略即退化为贪心算法。
 
 \paragraph{评分与并列规则} 评分为零的商品仍可进入推荐列表：此时推荐它与空出推荐位的近似价值相同，但推荐保留了本期成交的可能。评分相同时，先比较即时收益 $p_{ij}r_j$，再比较商品编号，因此策略是状态的确定性函数。在本问题中，评分并列并不罕见。由互补松弛条件，流体最优解中同一类顾客混合使用的各个推荐集合具有相同的调整后收益；例如 $\beta^{*}=(9,0,0)$ 时，类型 1 顾客对商品 1 与商品 3 的评分都是 $0.6$。并列规则因而会实际影响推荐结果，第\ref{sec:behavior}节和第\ref{sec:sens}节将分别展示它在测试实例上和库存收紧时的作用。求解器设置、缓存与数值舍入等实现细节见附录\ref{app:impl}。
 
-\paragraph{对照策略 \LPFD{}} 把算法\ref{alg:dual}第 9 行替换为
-\begin{equation*}
-\textbf{for } j\in A(c)\textbf{ do }\ \theta_j\gets F(\tau\lambda,c^{\tau})-F\bigl(\tau\lambda,(c-e_j)^{\tau}\bigr)\ \textbf{end for},
-\end{equation*}
-即以两次求解的流体最优值之差作为机会成本，其余步骤不变。
+\paragraph{对照策略 \LPFD{}} 机会成本按式\eqref{eq:theta_fd}计算，具体替换步骤见附录\ref{app:algorithm}。
 
 \paragraph{剩余人数预测 \LPCount{}} 若平台事先知道整个时段内各类型的总人数 $N$（例如题目的五组数据均为 $(50,30,20)$），可以把算法\ref{alg:dual}中的 $\tau\lambda$ 替换为剩余人数
 \begin{equation}
@@ -94,7 +46,7 @@ d_t=N-n_t,\qquad \sum_k d_{tk}=\tau,
 \subsection{可行性与计算量}
 下面的命题说明，算法\ref{alg:dual}及其变体在任何情况下都是可行的在线策略。
 
-\begin{proposition}\label{prop:feasible}
+\begin{proposition}[证明见附录\ref{app:proof-feasible}]\label{prop:feasible}
 对任意到达序列与购买结果，算法\ref{alg:dual}及其两个变体 \LPFD{}、\LPCount{} 都具有以下性质。
 \begin{enumerate}[label=(\roman*)]
 \item 可行性：每期只推荐有货商品，且推荐件数不超过 $K$，即 $S_t\subseteq A(c_t)$，$|S_t|\le K$。
@@ -102,20 +54,6 @@ d_t=N-n_t,\qquad \sum_k d_{tk}=\tau,
 \item 不依赖未来信息：第 $t$ 期的推荐集合只依赖预先给定的参数、截至第 $t$ 期的到达与成交记录以及当前库存，不使用后续顾客的类型。
 \end{enumerate}
 \end{proposition}
-\begin{proof}
-先证 (i)。记第 $t$ 期的候选集合为 $E_t$（算法\ref{alg:dual}第 11 行）。$E_t$ 只从有货商品中选取，第 13 行又至多从中取 $K$ 件，因此
-\[
-S_t\subseteq E_t\subseteq A(c_t),\qquad |S_t|=\min\{K,|E_t|\}\le K .
-\]
-
-再证 (ii)。令 $b_{tj}=\ind\{J'_t=j\}$ 为第 $t$ 期商品 $j$ 的成交指示变量。顾客只能购买推荐集合中的商品，由 (i) 知 $b_{tj}=1$ 蕴含 $c_{tj}\ge1$。从 $c_{1j}=C_j\ge0$ 出发，按更新式
-\[
-c_{t+1,j}=c_{tj}-b_{tj}
-\]
-逐期归纳，即知各期库存均非负。对 $t$ 求和得 $\sum_{t=1}^{T}b_{tj}=C_j-c_{T+1,j}$，这正是商品 $j$ 的总销量；乘以价格并对 $j$ 求和，即得所述收入式。
-
-最后证 (iii)。第 $t$ 期的评分只用到当期类型 $i_t$、当前库存 $c_t$ 和需求预测。\LPDual{} 与 \LPFD{} 的需求预测为 $\tau\lambda$，只依赖给定的到达率与期数；\LPCount{} 的预测 $d_t=N-n_t$ 只依赖给定的总人数和截至当期已观察到的到达。三者都不涉及后续顾客的类型。
-\end{proof}
 
 命题\ref{prop:feasible}说明，三种策略都满足题目的可行性要求，即从不推荐缺货商品；算法对 $m,n,T,K$ 也没有特殊限制，可以直接用于任意规模的实例。就计算量而言，\LPDual{} 每期至多求解一个含 $mn$ 个连续变量、$m+n$ 条约束的线性规划，再以 $O(n\log n)$ 的代价排序，计算量与库存水平和销售期长度无关，也无需求解整数规划。截断后相同的库存状态会重复出现，实现中按 $(\tau,c^{\tau})$ 缓存求解结果，这只是计算上的加速，不改变策略本身。\LPFD{} 每期至多求解 $n+1$ 个线性规划。第\ref{sec:scale}节报告了不同规模下的单期决策时间。
 

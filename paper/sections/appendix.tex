@@ -6,6 +6,104 @@
 \subsection{库存缩放断点的核对}\label{app:breakpoints}
 把表\ref{tab:breakpoints}中各组影子价格 $\beta$ 代入对偶式\eqref{eq:dual}，可以分别得到表中五条直线形式的上界。在四个正断点 $17/25$、$99/145$、$29/35$ 与 $21/20$ 处，原始线性规划的目标值依次为 $564.4$、$16422/29$、$4510/7$ 和 $724$，均达到相邻两段的上界；库存为零时目标值为零。相邻断点处的原始最优解按 $\theta$ 线性插值后，在整个区间内仍然可行，收入等于同一条直线，因此各段表达式在区间内处处成立。例如 $\theta=0.681$ 时，线性规划的期望销量为 $(27.24,\,23.835,\,17)$，收入为 $565.080=680\times0.681+102$。
 
+\subsection{算例的期望收入与损失}\label{app:proof-q1}
+对算例\ref{ex:q1}中的两种策略，分别计算商品的期望销量即可得到期望收入。
+在该算例中，算法 1 依据 $v=(5,\,2.4,\,1.2)$ 每期推荐 $\{1,2\}$。商品 1 与商品 2 各只有一件，售出后对应的推荐位便一直闲置，库存充足的商品 3 始终得不到展示。商品 1 在 $T$ 期内至少被首选一次的概率为 $1-0.5^T$，商品 2 为 $1-0.7^T$，于是
+\begin{equation}
+\E R^{\AlgOne}(T)=10\bigl(1-0.5^{T}\bigr)+8\bigl(1-0.7^{T}\bigr)<18.
+\label{eq:q1naive}
+\end{equation}
+作为对照，考虑一个容易计算的可行策略 $\pi'$：每期推荐商品 3，商品 1 有货时同时推荐商品 1。商品 3 的库存等于期数，不会售罄，因此
+\begin{equation}
+\E R^{\pi'}(T)=10\bigl(1-0.5^{T}\bigr)+6\times0.2\times T.
+\label{eq:q1feasible}
+\end{equation}
+取 $T=20$，两式分别给出期望收入 $17.994$ 和 $34.000$，算法 1 的相对收入损失为
+\[
+1-\frac{\E R^{\AlgOne}(20)}{\E R^{\pi'}(20)}=47.08\%,
+\]
+超过了 30\%。$T$ 继续增大时，算法 1 的期望收入始终低于 18，而 $\pi'$ 每多一期就多得 1.2 的期望收入，相对损失随 $T\to\infty$ 趋于 100\%。
+
+\subsection{流体上界的证明}\label{app:proof-upper}
+\begin{proof}[命题\ref{prop:upper}的证明]
+固定到达序列 $s=i_{1:T}$，并记 $N=N^{(s)}$。把策略 $\pi$ 向类型 $i$ 推荐商品 $j$ 的期望次数记为
+\[
+y_{ij}=\E\left[\sum_{t=1}^{T}\ind\{i_t=i,\ j\in S_t\}\,\middle|\,s\right].
+\]
+下面依次验证 $y$ 满足式\eqref{eq:lp}的各组约束，且其目标值恰为策略的期望收入。
+
+先看推荐位约束。类型 $i$ 的顾客共 $N_i$ 位，每位至多看到商品 $j$ 一次，且每期 $|S_t|\le K$，因此
+\[
+0\le y_{ij}\le N_i,\qquad \sum_{j=1}^{n}y_{ij}\le K N_i .
+\]
+
+再看库存约束。第 $t$ 期的推荐集合由此前的历史与当期类型 $i_t$ 决定，而潜在首选 $J_t$ 在给定 $i_t$ 时与历史独立。由约束\eqref{eq:feasible}，被推荐的商品都有货，商品 $j$ 被推荐时的成交概率为 $p_{i_tj}$。把各期的成交概率按顾客类型汇总，得到商品 $j$ 的期望销量
+\[
+\E\left[\sum_{t=1}^{T}\ind\{J'_t=j\}\,\middle|\,s\right]
+=\sum_{t=1}^{T}\E\bigl[p_{i_tj}\ind\{j\in S_t\}\bigm| s\bigr]
+=\sum_{i=1}^{m}p_{ij}y_{ij}.
+\]
+在每条购买路径上，商品 $j$ 的实际销量都不超过 $C_j$，取期望后即得 $\sum_ip_{ij}y_{ij}\le C_j$。
+
+于是 $y$ 是式\eqref{eq:lp}的可行解。策略的期望收入等于各商品期望销量与价格之积的和，即可行解 $y$ 的目标值，故
+\[
+\E[R_T(\pi)\mid s]=\sum_{j=1}^{n}r_j\sum_{i=1}^{m}p_{ij}y_{ij}\le F(N,C).
+\]
+\end{proof}
+
+\subsection{机会成本不等式的证明}\label{app:proof-order}
+\begin{proof}[命题\ref{prop:order}的证明]
+对偶可行性给出 $\beta_j\ge0$。下面分两步证明其余两个不等式。
+
+先证 $\beta_j\le\Delta_j$。把库存由 $c$ 改为 $c-e_j$，只改变原问题约束的右端项，不改变对偶问题的可行域，因此 $\beta$ 连同其余约束的最优对偶变量仍是新问题的对偶可行解。在这组对偶解处，新问题的对偶目标值恰好比原问题少 $\beta_j$。由弱对偶定理，
+\[
+F(\tau\lambda,c-e_j)\le F(\tau\lambda,c)-\beta_j ,
+\]
+即 $\Delta_j\ge\beta_j$。
+
+再证 $\Delta_j\le r_j$。取库存为 $c$ 时的一个原始最优解 $y$。若商品 $j$ 的期望销量 $\sum_ip_{ij}y_{ij}$ 超过 $c_j-1$，就把各 $y_{ij}$（$i=1,\ldots,m$）按同一比例缩小，使期望销量恰为 $c_j-1$；否则保持 $y$ 不变。缩小只会放松其余约束，所得的解对库存 $c-e_j$ 可行；商品 $j$ 的期望销量至多减少一件，目标值至多减少 $r_j$。于是
+\[
+F(\tau\lambda,c-e_j)\ge F(\tau\lambda,c)-r_j ,
+\]
+即 $\Delta_j\le r_j$。
+\end{proof}
+
+\subsection{在线策略可行性的证明}\label{app:proof-feasible}
+\begin{proof}[命题\ref{prop:feasible}的证明]
+先证 (i)。记第 $t$ 期的候选集合为 $E_t$（算法\ref{alg:dual}第 11 行）。$E_t$ 只从有货商品中选取，第 13 行又至多从中取 $K$ 件，因此
+\[
+S_t\subseteq E_t\subseteq A(c_t),\qquad |S_t|=\min\{K,|E_t|\}\le K .
+\]
+
+再证 (ii)。令 $b_{tj}=\ind\{J'_t=j\}$ 为第 $t$ 期商品 $j$ 的成交指示变量。顾客只能购买推荐集合中的商品，由 (i) 知 $b_{tj}=1$ 蕴含 $c_{tj}\ge1$。从 $c_{1j}=C_j\ge0$ 出发，按更新式
+\[
+c_{t+1,j}=c_{tj}-b_{tj}
+\]
+逐期归纳，即知各期库存均非负。对 $t$ 求和得 $\sum_{t=1}^{T}b_{tj}=C_j-c_{T+1,j}$，这正是商品 $j$ 的总销量；乘以价格并对 $j$ 求和，即得所述收入式。
+
+最后证 (iii)。第 $t$ 期的评分只用到当期类型 $i_t$、当前库存 $c_t$ 和需求预测。\LPDual{} 与 \LPFD{} 的需求预测为 $\tau\lambda$，只依赖给定的到达率与期数；\LPCount{} 的预测 $d_t=N-n_t$ 只依赖给定的总人数和截至当期已观察到的到达。三者都不涉及后续顾客的类型。
+\end{proof}
+
+\subsection{策略损失分解式的证明}\label{app:proof-loss}
+\begin{proof}[式\eqref{eq:pdl}的证明]
+固定到达序列 $s$，令 $R_t^{\pi}$ 为策略 $\pi$ 在第 $t$ 期取得的收入。给定该期库存 $c_t$ 和策略选出的集合 $S_t^{\pi}$，按成交与未成交的两类结果取期望，有
+\[
+\E_{\pi}\bigl[R_t^{\pi}+V_{t+1}(c_{t+1})\mid c_t,S_t^{\pi}\bigr]
+=V_{t+1}(c_t)+Q_t(c_t,S_t^{\pi}).
+\]
+由 Bellman 方程\eqref{eq:seqdp}，$V_t(c_t)=V_{t+1}(c_t)+Q_t^*(c_t)$。两式相减、取期望并对 $t$ 求和，得到
+\[
+\sum_{t=1}^T\E_{\pi}\bigl[Q_t^*(c_t)-Q_t(c_t,S_t^{\pi})\bigr]
+=V_1(C)-\E_{\pi}\bigl[V_{T+1}(c_{T+1})\bigr]-\E[R_T(\pi)\mid s].
+\]
+因为 $V_{T+1}=0$ 且 $V_1(C)=V_s^{\seq}$，右端等于 $L_s(\pi)$。
+\end{proof}
+
+\subsection{推荐位充足时逐路径最优性的证明}\label{app:proof-all-stock}
+\begin{proof}
+固定顾客到达与潜在首选的一条样本路径。令 $D_j$ 为首选商品 $j$ 的顾客人数。任何策略对商品 $j$ 的销量都不超过库存 $C_j$，也不超过 $D_j$，故至多为 $\min\{C_j,D_j\}$。当 $K\ge n$ 时，每期都可展示全部有货商品。首选 $j$ 的顾客到达时，只要该商品有货就成交，因此该策略对每件商品都达到 $\min\{C_j,D_j\}$ 的销量。价格非负，因而其路径总收入最大。
+\end{proof}
+
 \section{详细数值结果}\label{app:results}
 
 \subsection{算例 1 的精确结果}
@@ -37,6 +135,43 @@
 \input{tables/stress}
 
 \section{实现细节与程序}\label{app:code}
+
+\subsection{算法伪代码}\label{app:algorithm}
+
+\setcounter{algorithm}{1}% the assignment's Algorithm 1 keeps its number
+\begin{algorithm}[H]
+\caption{\LPDual{}：基于线性规划对偶价格的在线 Top-$K$ 推荐}
+\label{alg:dual}
+\begin{algorithmic}[1]
+\Require prices $r$, purchase probabilities $P$, arrival rates $\lambda$, inventory $C$, slots $K$, horizon $T$; customer types $i_1,\ldots,i_T$ revealed one at a time
+\Ensure recommendation sets $S_1,\ldots,S_T$, revenue $R$, final inventory $c$
+\State $c\gets C$, $R\gets 0$
+\State build LP \eqref{eq:lp} once with variables $y_{ij}$ \Comment{later only RHS and bounds change}
+\For{$t=1$ \textbf{to} $T$}
+  \State observe $i\gets i_t$; \ $\tau\gets T-t$ \Comment{customers after the current one}
+  \If{$\tau=0$ or $c=0$}
+    \State $\theta\gets 0$
+  \Else
+    \State $c^{\tau}_j\gets\min\{c_j,\tau\}$ for all $j$
+    \State $\theta\gets\operatorname{CachedDual}(\tau\lambda,c^{\tau})$ \Comment{cold solve and cache on a miss}
+  \EndIf
+  \State $E\gets\{\,j\in A(c):\ p_{ij}r_j>0,\ \ s_j:=p_{ij}(r_j-\theta_j)\ge 0\,\}$
+  \State sort $E$ by $s_j$ (descending), then $p_{ij}r_j$ (descending), then $j$ (ascending)
+  \State $S_t\gets$ first $\min\{K,|E|\}$ products of $E$
+  \State show $S_t$ to the customer and observe the purchase $J'_t\in S_t\cup\{0\}$
+  \If{$J'_t=j\neq0$}
+    \State $c_j\gets c_j-1$, \ $R\gets R+r_j$
+  \EndIf
+\EndFor
+\State \Return $(S_t)_{t=1}^{T}$, $R$, $c$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{对照策略 \LPFD{}} 把算法\ref{alg:dual}第 9 行替换为
+\begin{equation*}
+\textbf{for } j\in A(c)\textbf{ do }\ \theta_j\gets F(\tau\lambda,c^{\tau})-F\bigl(\tau\lambda,(c-e_j)^{\tau}\bigr)\ \textbf{end for},
+\end{equation*}
+即以两次求解的流体最优值之差作为机会成本，其余步骤不变。
 
 \subsection{实现细节与核对}\label{app:impl}
 \paragraph{线性规划的求解} \LPDual{} 复用同一个线性规划模型，每期只修改约束右端项与变量上界。首次遇到一个状态 $(\tau,c^{\tau})$ 时，程序重置单纯形基，以单线程对偶单纯形法冷启动求解，并缓存所得的库存对偶价格；同一状态再次出现时直接读取缓存。固定求解器版本、参数以及模型中行列的顺序后，即使最优对偶解不唯一，所取的价格也不随状态的访问次序改变，策略因而是状态的确定性函数。\LPFD{} 只使用最优目标值，可以沿用上一次求解的基热启动，并缓存各状态的最优值。比较评分之前，程序把评分舍入到小数点后九位，以免单纯形法的浮点误差影响并列的判断。
